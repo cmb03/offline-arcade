@@ -6,8 +6,8 @@ Built for the part of a flight when the tray table is down and the Wi-Fi isn't w
 
 ## Play in under a minute
 
-1. Open [the game file](./tray-table-arcade%20%282%29.html) and click **Download raw file** on GitHub.
-2. Open the downloaded `tray-table-arcade (2).html` in a modern browser. On a phone or tablet, save it before traveling and check that it opens in a browser rather than a file preview.
+1. Open [the game file](./offline-arcade.html) and click **Download raw file** on GitHub.
+2. Open the downloaded `offline-arcade.html` in a modern browser. On a phone or tablet, save it before traveling and check that it opens in a browser rather than a file preview.
 3. Pick a game. Disconnect whenever you like; gameplay runs locally.
 
 Use touch or a mouse. The six head-to-head games let you play against the computer or share one screen with a friend. Sudoku is solo.
@@ -28,10 +28,10 @@ Use touch or a mouse. The six head-to-head games let you play against the comput
 
 **How many good games fit in one file before it stops feeling instant on a phone?**
 
-The current build is **203,962 bytes**, including game logic, styles, graphics, and two embedded fonts. Canvas, SVG, and CSS draw the arcade; Web Audio synthesizes the sounds. The browser doesn't need to fetch a library, image, font, or audio file to play.
+The current build is **203,944**, including game logic, styles, graphics, and two embedded fonts. Canvas, SVG, and CSS draw the arcade; Web Audio synthesizes the sounds. The browser doesn't need to fetch a library, image, font, or audio file to play.
 
 The next milestone is a reproducible single-file build and repeatable offline tests. From there, the goal is **30 games** while tracking file size, startup time, and memory as the library grows. One downloadable file is the constraint, not a shortcut around building real games.
 
 ## Build snapshot
 
-This repo contains the [playable HTML build](./tray-table-arcade%20%282%29.html) and the [project plan](./Tray%20Table%20Arcade%20Project%20Plan.docx), both under their original **Tray Table Arcade** filenames. The plan covers the modular source layout, game roadmap, and measurement ideas. Those are next steps, not features already shipped in this snapshot.
+This repo contains the [playable HTML build](./offline-arcade.html) and the [project plan](./Offline%20Arcade%20Project%20Plan.docx). The plan covers the modular source layout, game roadmap, and measurement ideas. Those are next steps, not features already shipped in this snapshot.
