@@ -12,17 +12,16 @@ Built for the part of a flight when the tray table is down and the Wi-Fi isn't w
 
 Use touch or a mouse. The six head-to-head games let you play against the computer or share one screen with a friend. Sudoku is solo.
 
-## What's inside
+## The games
 
-| Game | Players | What makes it fun |
-| --- | --- | --- |
-| **Air Hockey** | 1–2 | Real-time puck physics, optional power-ups, and split-screen touch play. |
-| **Tic Tac Toe** | 1–2 | Classic rules or Vanish mode, where your oldest mark disappears as you place a new one. |
-| **Dominoes** | 1–2 | Match the ends and empty your hand. Pass-the-phone screens keep hands hidden. |
-| **Checkers** | 1–2 | Chain jumps, crown kings, and choose whether captures are mandatory. |
-| **Chess** | 1–2 | Castling, en passant, and promotion, with three computer difficulty settings. |
-| **Four in a Row** | 1–2 | Drop discs against a friend or a computer opponent that looks ahead. Menu label in this build: “Connect Four.” |
-| **Sudoku** | 1 | Generated puzzles, pencil marks, three difficulty levels, and local best times. |
+Actual gameplay screenshots captured at phone width. Six games support solo play against the computer or local two-player mode; Sudoku is solo.
+
+| | |
+| --- | --- |
+| **Air Hockey**<br>Real-time puck physics, optional power-ups, and split-screen touch play.<br><br><img src="docs/screenshots/air-hockey.png" width="230" alt="Air hockey rink with red and blue paddles and the puck in play"> | **Tic Tac Toe**<br>Play classic rules or switch on Vanish, where your oldest mark drops off as you play.<br><br><img src="docs/screenshots/tic-tac-toe.png" width="230" alt="Tic Tac Toe board mid-match with blue Xs and pink Os"> |
+| **Dominoes**<br>Match the open ends and empty your hand. In two-player mode, pass the phone without showing your tiles.<br><br><img src="docs/screenshots/dominoes.png" width="230" alt="Domino chain on the table with the player's tiles below"> | **Checkers**<br>Chain jumps, crown kings, and choose whether captures are mandatory.<br><br><img src="docs/screenshots/checkers.png" width="230" alt="Checkers board after Blue's first move, with Red to play"> |
+| **Chess**<br>Play a friend or choose one of three computer difficulties. Supports castling, promotion, and en passant.<br><br><img src="docs/screenshots/chess.png" width="230" alt="Chessboard after the first two turns of a two-player match"> | **Four in a Row**<br>Drop discs, block your opponent, and build a line of four. Labeled Connect Four in the current build.<br><br><img src="docs/screenshots/four-in-a-row.png" width="230" alt="Four in a Row board mid-match with red and blue discs"> |
+| **Sudoku**<br>Choose a difficulty, pencil in candidates, and race your local best time.<br><br><img src="docs/screenshots/sudoku.png" width="230" alt="Medium Sudoku puzzle with number pad, notes, and hint controls"> | **Try it offline**<br>[Download the game file](./offline-arcade.html), open it in a browser, and pick a game. The screenshots are just for this README; the game does not need them. |
 
 ## The engineering experiment
 
@@ -35,3 +34,7 @@ The next milestone is a reproducible single-file build and repeatable offline te
 ## Build snapshot
 
 This repo contains the [playable HTML build](./offline-arcade.html) and the [project plan](./Offline%20Arcade%20Project%20Plan.docx). The plan covers the modular source layout, game roadmap, and measurement ideas. Those are next steps, not features already shipped in this snapshot.
+
+## Font credits
+
+Bungee and Rubik are embedded in the game. Their copyright notices and SIL Open Font License texts are in [docs/licenses](./docs/licenses/). These notices apply to the fonts, not to the game code.
