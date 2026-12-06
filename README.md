@@ -46,6 +46,10 @@ The build is lossless: a test checks that it reproduces the original hand-writte
 
 The [project plan](./Offline%20Arcade%20Project%20Plan.docx) covers the game roadmap and the measurements still to come. A shared shell, saved games and the next 23 games are planned work, not features of this build.
 
-## Font credits
+## Credits and licence
 
-Bungee and Rubik are embedded in the game. Their copyright notices and SIL Open Font License texts are in [docs/licenses](./docs/licenses/). These notices apply to the fonts, not to the game code.
+Designed, directed and reviewed by Colin Burton. Built with AI coding agents.
+
+The code is released under the [MIT licence](./LICENSE).
+
+Bungee and Rubik are embedded in the game. Their copyright notices and SIL Open Font License texts are in [docs/licenses](./docs/licenses/). Those licences cover the fonts, not the game code.
