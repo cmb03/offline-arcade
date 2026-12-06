@@ -11,6 +11,7 @@ const position = (page) => page.locator(`${root} .square`).evaluateAll((squares)
 export default {
   ...shell,
   id: 'tic-tac-toe',
+  position,
   name: 'Tic Tac Toe',
   category: 'board',
   tile: '#home [data-game="tic-tac-toe"]',

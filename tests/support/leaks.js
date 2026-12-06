@@ -85,7 +85,9 @@ export function trackHeld() {
     listeners: listeners.filter((l) => !(l.target instanceof Node) || l.target === document || document.contains(l.target)).length,
     observers: held.observers.size,
     workers: held.workers.size,
-    elements: document.getElementsByTagName('*').length,
+    // The home screen's Continue row gains a button for a game left unfinished.
+    // The home screen put it there, not the game, so what the row holds is not counted.
+    elements: document.getElementsByTagName('*').length - document.querySelectorAll('#home .unfinished div *').length,
     styles: document.styleSheets.length,
   });
 }

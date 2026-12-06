@@ -23,6 +23,7 @@ async function move(page, press, from) {
 
 export default {
   id: 'checkers',
+  position,
   name: 'Checkers',
   category: 'board',
   tile: '#home [data-game="checkers"]',

@@ -9,6 +9,10 @@ export default {
   chip: (category = '') => `#home nav [data-category="${category}"]`,
   two: '#home [data-two]',
   empty: '#home .none',
+  /** The Continue row, the names of the games in it in order, and the button for one game. */
+  unfinished: '#home .unfinished',
+  waiting: '#home .again b',
+  again: (game) => `#home [data-continue="${game.id}"]`,
   showAll: '#home .none button',
 
   /** Categories that have at least one game, as the drivers know them. */

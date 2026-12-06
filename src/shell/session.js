@@ -156,14 +156,21 @@ export function createSession(parent, kit, settings, show) {
   };
 
   return {
-    /** Opens a game at its menu. `entry` is an entry from arcade:games. */
-    async open(entry) {
+    /**
+     * Opens a game at its menu. `entry` is an entry from arcade:games. With
+     * `resume`, a game that was left unfinished opens in play. The menu is
+     * still passed on the way, so Back steps out through it.
+     */
+    async open(entry, resume = false) {
       game = entry;
       const loaded = (await entry.load()).default;
       if (game !== entry) return; // another game was opened in the meantime
       app = loaded;
       await toMenu();
+      if (resume && playing && game === entry) await act('resume');
     },
+    /** True when a game has something to go back to. Runs none of the game's code. */
+    has: (id) => !!host.saved(id),
     /** One step back: close the rules, or go from play to the menu, or from the menu to home. */
     back() {
       if (rules) closeRules();

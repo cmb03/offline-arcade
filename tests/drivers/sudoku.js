@@ -31,6 +31,7 @@ export async function fillOne(page, press) {
 export default {
   ...shell,
   id: 'sudoku',
+  position: grid,
   name: 'Sudoku',
   category: 'puzzle',
   tile: '#home [data-game="sudoku"]',

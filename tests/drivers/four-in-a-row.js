@@ -22,6 +22,7 @@ const EMPTY = '-'.repeat(42);
 export default {
   ...shell,
   id: 'four-in-a-row',
+  position,
   name: 'Four in a Row',
   category: 'board',
   tile: '#home [data-game="four-in-a-row"]',
