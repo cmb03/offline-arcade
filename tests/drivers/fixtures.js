@@ -28,6 +28,17 @@ export const turns = {
   filled: '.app-menu .tip >> nth=1',
   /** The Rules button the game draws for itself. */
   ownRules: '.g-turns .how',
+  /** Buttons that ask the shell for its two cards, and how many times each card has been answered. */
+  handOver: '.g-turns .hand-over',
+  roundOver: '.g-turns .round-over',
+  passed: async (page) => Number((await data('.g-turns', 'passed')(page)) ?? 0),
+  rounds: async (page) => Number((await data('.g-turns', 'rounds')(page)) ?? 0),
+  /** The width the game was told its row of cells has, and the width that row has. */
+  rowTold: async (page) => Number(await data('.g-turns', 'row')(page)),
+  widthTold: async (page) => Number(await data('.g-turns', 'width')(page)),
+  rowWidth: (page) => page.locator('.g-turns .row').evaluate((row) => row.clientWidth),
+  /** Makes the row of cells that wide, as a change of layout would. */
+  squeezeRow: (page, width) => page.locator('.g-turns .row').evaluate((row, px) => ((row.style.width = `${px}px`), (row.style.overflow = 'hidden')), width),
   all: '.app',
 };
 

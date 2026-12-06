@@ -12,6 +12,8 @@
 @keyframes sh{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 .tt-stat{text-align:center;margin-top:16px}
 .hint{text-align:center;font-size:14px;color:#e4d6f0;margin:10px 0 0;min-height:1.5em}
+.rules{text-align:left}.rules h2{text-align:center}
+.rules ol{padding-left:1.3em;margin:8px 0 12px}.rules li{margin:7px 0;font-size:15px}
 #conf{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
 #conf i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall 1.5s ease-in forwards}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}

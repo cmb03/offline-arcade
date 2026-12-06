@@ -1,14 +1,14 @@
 {
   "core/arc.js": "0696bbda401a3bc6556570346dd09d1c491c1735c609ce304aad82d52a2e1da6",
-  "core/audio.js": "ee3c2ca8c13a060f313343c7c8600a8ba158404b05dbf9d6d157867599416fef",
+  "core/audio.js": "919310c28fcf84f21c495780bd30f8dca59b1c103dbdd9a72c95eaa33db5ce35",
   "core/base.css": "9a6d606e131f68862a5b79e18fbae1f5f2254a34bd74412203f12c13b560232d",
   "core/boot.js": "9c9a010aa97d3c5cdf2388742aa533700c8b78a815bdfbe07ff916f9e821a313",
   "core/dom.js": "46140d6110d23897828a0b9cd65b5402275a5beda754a931287db8c4ad563449",
   "core/fx.js": "bb4357d06e12c6a732e04006247c6e7cd3b5b023cfb710a49ec6736788e86ca1",
-  "core/hud.css": "e7f6b7d5dc02327be6771c1edd56e54e0aeedd0dc0e314623d124bf19cfdf632",
+  "core/hud.css": "19e6526940dc507bc2a14d9c90f3c26fece74e7f38801676f2f493ba08e8d8db",
   "core/palette.js": "d717e2b5822c76c5da10f71a19b87e30d678aebecbf26b123abcf11665ac9b2b",
-  "core/settings.js": "b29b7d39a4bdbec6d05798a041eda925e0f4119119f53f066b51a099a0b6e72f",
-  "core/ui.js": "8cbf7a33e3bf1d571781488d5fd803cfbcbcafda1e16863769db25a2ddc9a7ce",
+  "core/settings.js": "3c35df0dc2b4cdc8ee29af057913e7f85168444bea8cff076a6a567a384ee4ef",
+  "core/ui.js": "265af4ccedf9204558d33df993279bafe5a8b71aafab679d5939ea01ae7ed400",
   "fonts/Bungee.woff2": "126eec706b7931682dbcf6c6efc274132c603f181fbf912678e6cfeb341e721b",
   "fonts/Rubik.woff2": "691cd1d9b4c0cdf31a1dcf04259c86f92c85e69f6622abab7964d81e36890691",
   "fonts/fonts.css": "d9852d47d88ad4af6c187b82f80f1c1bb7e701d1229fa6c46089e767095ea77a",
@@ -26,8 +26,5 @@
   "games/chess/game.js": "5f576ecb16b7ace1fc636587b4036e43980fa10ed7b04e35075e98815c117df6",
   "games/chess/markup.html": "dd9ff7ccec2eeeb9210bbf823ee358d3624f76dd93d8fc7669010e1399e64808",
   "games/chess/style.css": "5391a099c88b085e14b130765c6f4da00b95423e9cb0c1ce509d56d9f33a6276",
-  "games/dominoes/game.js": "bf41de7b22da1246e3de8c208d2deebe0e4ba008e6a4dbe20922459a121ed7b7",
-  "games/dominoes/markup.html": "77eee18a3c3b45369208b577b825b0492680fd2877e1583deac13375b0a3917f",
-  "games/dominoes/style.css": "ca3efc6a997db6ac14bf20ecabbb1bcfd545af561a37bac968414aaa789b31b5",
-  "index.html": "654667c36d44036f953d3d4ef7e6335a2968351721541a40839445f382017a12"
+  "index.html": "7432762f63bab9d9791560ffc38ebbda5b9f80bce0d9f890c099294e9c597b2f"
 }

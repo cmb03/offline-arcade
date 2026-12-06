@@ -15,7 +15,6 @@ const OLD = {
   'air-hockey': { menu: 'menu', home: 'hBack', toMenu: 'pause', close: { paused: 'quit', over: 'tomenu' } },
   checkers: { menu: 'ckmenu', resume: 'ckResume', home: 'ckHome', toMenu: 'ckMenuBtn', close: { ckrules: 'ckRulesOk', ckover: 'ckoMenu' } },
   chess: { menu: 'chmenu', resume: 'chResume', home: 'chHome', toMenu: 'chMenuBtn', close: { chrules: 'chRulesOk', chpromo: 'chPromoX', chover: 'choMenu' } },
-  dominoes: { menu: 'dmenu', resume: 'dResume', home: 'dHome', toMenu: 'dMenuBtn', close: { dhelp: 'dHelpOk' } },
 };
 
 const el = (id) => document.getElementById(id);
@@ -90,11 +89,13 @@ const OLD_KEYS = {
   'sudoku.level': 'sdl',
   'sudoku.mistakes': 'sdm',
   'sudoku:best': 'sdBest',
+  'dominoes.level': 'dl',
+  'dominoes.target': 'dt',
 };
 const stored = (key) => OLD_KEYS[key] ?? key;
-// Switches the released file stored the other way up: 1 for the first choice, 0 for the second.
-const FLIPPED = ['sudoku.mistakes'];
-const flip = (key, value) => (FLIPPED.includes(key) ? 1 - value : value);
+// Options the released file stored as something other than the position of
+// the choice: a switch kept the other way up, and a score kept as the number.
+const OLD_VALUES = { 'sudoku.mistakes': [1, 0], 'dominoes.target': [50, 100, 150] };
 
 // A game in progress that the released file kept over a reload: only
 // Sudoku's. It stays where that file put it and in that file's shape, so a
@@ -114,10 +115,14 @@ const OLD_SAVES = {
 export const legacySettings = {
   get(key, fallback) {
     const value = window.ARC.S[stored(key)];
-    return value == null ? fallback : flip(key, value);
+    if (value == null) return fallback;
+    const old = OLD_VALUES[key];
+    if (!old) return value;
+    const position = old.indexOf(value);
+    return position < 0 ? fallback : position;
   },
   set(key, value) {
-    window.ARC.S[stored(key)] = flip(key, value);
+    window.ARC.S[stored(key)] = OLD_VALUES[key]?.[value] ?? value;
     window.ARC.save();
   },
   /** A game's save from an earlier visit, as { opts, payload, clock }, or undefined. */

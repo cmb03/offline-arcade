@@ -4,6 +4,7 @@ import sudoku, { grid, fillOne } from './drivers/sudoku.js';
 import { makePuzzle } from '../src/games/sudoku/engine.js';
 import ticTacToe from './drivers/tic-tac-toe.js';
 import fourInARow from './drivers/four-in-a-row.js';
+import dominoes from './drivers/dominoes.js';
 
 test('settings survive a reload', async ({ page, arcade, press }) => {
   await press(ticTacToe.tile);
@@ -33,6 +34,30 @@ test('a CPU level saved by an earlier file is still the one chosen', async ({ pa
   await page.reload();
   await press(fourInARow.tile);
   await expect(page.locator(fourInARow.option('level', 0))).toHaveClass(/\bon\b/);
+});
+
+test('Dominoes settings saved by an earlier file are still the ones chosen, and are kept the way that file kept them', async ({ page, arcade, press }) => {
+  // The released file keeps the CPU level as a position and the target as the score itself.
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('tth-set')));
+  await page.evaluate(() => localStorage.setItem('tth-set', JSON.stringify({ dl: 0, dt: 150 })));
+  await page.reload();
+  await press(dominoes.tile);
+  await expect(page.locator(dominoes.option('level', 0))).toHaveClass(/\bon\b/);
+  await expect(page.locator(dominoes.option('target', 2))).toHaveClass(/\bon\b/);
+
+  await press(dominoes.option('level', 1));
+  await press(dominoes.option('target', 0));
+  expect(await kept()).toMatchObject({ dl: 1, dt: 50 });
+  await page.reload();
+  await press(dominoes.tile);
+  await expect(page.locator(dominoes.option('level', 1))).toHaveClass(/\bon\b/);
+  await expect(page.locator(dominoes.option('target', 0))).toHaveClass(/\bon\b/);
+
+  // A target that is not one of the three is not a choice: the menu shows 100.
+  await page.evaluate(() => localStorage.setItem('tth-set', JSON.stringify({ dt: 75 })));
+  await page.reload();
+  await press(dominoes.tile);
+  await expect(page.locator(dominoes.option('target', 1))).toHaveClass(/\bon\b/);
 });
 
 test('a Sudoku in progress survives a reload', async ({ page, arcade, press }) => {

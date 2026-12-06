@@ -26,8 +26,20 @@
   white-space: nowrap;
 }
 .app-menu,
-.app-result {
+.app-result,
+.app-pass {
   z-index: 7;
+}
+.app-points {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+.app-picture {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 6px 0 12px;
 }
 .app-note {
   margin: 0 0 14px;

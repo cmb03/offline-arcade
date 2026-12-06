@@ -8,6 +8,8 @@ import { test, expect } from '@playwright/test';
 import { LINES, choose, drop, lineAt, undrop } from '../src/games/four-in-a-row/engine.js';
 import * as ticTacToe from '../src/games/tic-tac-toe/engine.js';
 import * as sudoku from '../src/games/sudoku/engine.js';
+import * as dominoes from '../src/games/dominoes/engine.js';
+import { diceFor } from './support/dominoes-deck.js';
 import { solve as judge, isConsistent } from './support/sudoku-solver.js';
 
 const games = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'games');
@@ -272,5 +274,198 @@ test.describe('Sudoku', () => {
     grid[40] = 1; // not a peer
     const digits = (mask) => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => mask & (1 << d));
     expect(digits(candidates(grid, 0))).toEqual([1, 2, 3, 4, 6, 8]);
+  });
+});
+
+test.describe('Dominoes', () => {
+  const { deal, opener, sides, canPlay, openAfter, lay, dots, settle, choose } = dominoes;
+  /** Tiles from text: "66 34" is the double six and the 3–4. */
+  const tiles = (text) => text.split(' ').filter(Boolean).map((tile) => [Number(tile[0]), Number(tile[1])]);
+  const name = (tile) => [...tile].sort().join('');
+  /** True when each tile in a line touches the next on equal numbers. */
+  const matched = (line) => line.every((tile, i) => i === 0 || line[i - 1][1] === tile[0]);
+  /** Runs fn with Math.random giving these numbers in turn. */
+  const withDice = (dice, fn) => {
+    const real = Math.random;
+    Math.random = () => dice.shift();
+    try {
+      return fn();
+    } finally {
+      Math.random = real;
+    }
+  };
+
+  test('the engine imports nothing', () => {
+    expect(fs.readFileSync(path.join(games, 'dominoes', 'engine.js'), 'utf8')).not.toMatch(/^\s*import\b|\bimport\s*\(/m);
+  });
+
+  test('a deal is the 28 tiles of a double-six set: seven each, and fourteen in the boneyard', () => {
+    const orders = new Set();
+    for (let n = 0; n < 50; n++) {
+      const { hands, bone } = deal();
+      expect([hands[0].length, hands[1].length, bone.length]).toEqual([7, 7, 14]);
+      const all = [...hands[0], ...hands[1], ...bone];
+      for (const [a, b] of all) expect(a >= 0 && a <= b && b <= 6).toBe(true);
+      expect(new Set(all.map(name)).size).toBe(28);
+      orders.add(all.map(name).join(' '));
+    }
+    // It is shuffled.
+    expect(orders.size).toBe(50);
+  });
+
+  test('the shuffle follows the dice, so a test can choose a deal', () => {
+    const hands = { first: '66 46 01 02 03 04 05', second: '36 34 12 13 14 15 11', boneyard: '00 56' };
+    const dealt = withDice(diceFor(hands), deal);
+    expect(dealt.hands.map((hand) => hand.map(name).join(' '))).toEqual([hands.first, hands.second]);
+    // The boneyard is drawn from its end.
+    expect([dealt.bone.pop(), dealt.bone.pop()].map(name)).toEqual(['00', '56']);
+  });
+
+  test('the highest double starts. With no double, the heaviest tile does', () => {
+    expect(opener([tiles('66 01'), tiles('55 56')])).toBe(0);
+    expect(opener([tiles('56 46'), tiles('00 01')])).toBe(1);
+    expect(opener([tiles('11 56'), tiles('22 01')])).toBe(1);
+    // No doubles: 5 and 6 make 11, which beats 4 and 6.
+    expect(opener([tiles('56 01'), tiles('46 36')])).toBe(0);
+    expect(opener([tiles('46 36'), tiles('56 01')])).toBe(1);
+  });
+
+  test('a tile fits an end that shows one of its numbers, and any tile starts an empty line', () => {
+    const line = tiles('36 66 64'); // open ends: 3 and 4
+    expect(sides([], [1, 2])).toEqual(['R']);
+    // Either number of the tile may be the one that matches.
+    expect(sides(line, [3, 5])).toEqual(['L']);
+    expect(sides(line, [1, 3])).toEqual(['L']);
+    expect(sides(line, [0, 4])).toEqual(['R']);
+    expect(sides(line, [4, 5])).toEqual(['R']);
+    expect(sides(line, [3, 4])).toEqual(['L', 'R']);
+    expect(sides(line, [3, 3])).toEqual(['L']);
+    expect(sides(line, [6, 6])).toEqual([]);
+    expect(sides(line, [1, 2])).toEqual([]);
+    // Both ends show a 5: there is nothing to choose between, so one end is offered.
+    expect(sides(tiles('56 65'), [5, 2])).toEqual(['L']);
+    expect(sides(tiles('55'), [5, 5])).toEqual(['L']);
+
+    expect(canPlay(line, tiles('12 66 05'))).toBe(false);
+    expect(canPlay(line, tiles('12 66 04'))).toBe(true);
+    expect(canPlay([], tiles('12'))).toBe(true);
+    expect(canPlay(line, [])).toBe(false);
+  });
+
+  test('a tile is turned to match the end it goes on', () => {
+    const line = [];
+    expect(lay(line, [2, 6], 'R')).toEqual([2, 6]);
+    expect(lay(line, [6, 4], 'R')).toEqual([6, 4]);
+    expect(lay(line, [1, 4], 'R')).toEqual([4, 1]);
+    expect(lay(line, [2, 5], 'L')).toEqual([5, 2]);
+    expect(lay(line, [5, 5], 'L')).toEqual([5, 5]);
+    expect(lay(line, [5, 0], 'L')).toEqual([0, 5]);
+    expect(line).toEqual(tiles('05 55 52 26 64 41'));
+    expect(matched(line)).toBe(true);
+  });
+
+  test('the number a tile will leave open is known before it is played', () => {
+    const line = tiles('36 66 64');
+    expect(openAfter([], [2, 5], 'R')).toBe(5);
+    expect(openAfter(line, [3, 5], 'L')).toBe(5);
+    expect(openAfter(line, [5, 3], 'L')).toBe(5);
+    expect(openAfter(line, [0, 4], 'R')).toBe(0);
+    expect(openAfter(line, [3, 4], 'L')).toBe(4);
+    expect(openAfter(line, [3, 4], 'R')).toBe(3);
+    expect(openAfter(line, [4, 4], 'R')).toBe(4);
+  });
+
+  test('going out scores the dots in the other hand', () => {
+    expect(dots(tiles('66 01 35'))).toBe(21);
+    expect(dots([])).toBe(0);
+    expect(settle([[], tiles('66 01')], 0)).toEqual({ winner: 0, points: 13 });
+    expect(settle([tiles('12 34'), []], 1)).toEqual({ winner: 1, points: 10 });
+    // The last tile wins even against a hand of blanks.
+    expect(settle([[], tiles('00')], 0)).toEqual({ winner: 0, points: 0 });
+  });
+
+  test('a blocked round goes to the hand with fewer dots, and equal hands tie', () => {
+    expect(settle([tiles('01 02'), tiles('66')], -1)).toEqual({ winner: 0, points: 12 });
+    expect(settle([tiles('66 65'), tiles('12 13 14')], -1)).toEqual({ winner: 1, points: 23 });
+    expect(settle([tiles('34'), tiles('16')], -1)).toEqual({ winner: -1, points: 0 });
+  });
+
+  test('the computer plays only tiles that fit, and says so when none does', () => {
+    const line = tiles('36 66 64');
+    expect(choose(line, tiles('12 66 05'), 0)).toBeNull();
+    expect(choose(line, tiles('12 66 05'), 1)).toBeNull();
+    expect(choose(line, [], 1)).toBeNull();
+    for (const level of [0, 1]) {
+      for (let n = 0; n < 40; n++) {
+        const hand = tiles('12 35 66 04 34');
+        const pick = choose(line, hand, level);
+        expect(sides(line, hand[pick.index])).toContain(pick.side);
+        expect(hand).toEqual(tiles('12 35 66 04 34'));
+        expect(line).toEqual(tiles('36 66 64'));
+      }
+    }
+    // Easy takes any of them: over many tries, each of the four ways to play turns up.
+    const seen = new Set();
+    for (let n = 0; n < 300; n++) {
+      const pick = choose(line, tiles('12 35 66 04 34'), 0);
+      seen.add(`${pick.index}${pick.side}`);
+    }
+    expect([...seen].sort()).toEqual(['1L', '3R', '4L', '4R']);
+  });
+
+  test('Smart gets rid of heavy tiles and doubles, and likes an end it can follow', () => {
+    const line = tiles('34'); // open ends: 3 and 4
+    for (let n = 0; n < 40; n++) {
+      // The 4–6 and the double four each leave a number the hand can follow. The 4–6 is heavier by two dots, but a double counts four more.
+      expect(choose(line, tiles('46 44 06'), 1)).toEqual({ index: 1, side: 'R' });
+      // With no double to shed, the heavier tile goes.
+      expect(choose(line, tiles('46 45 01'), 1)).toEqual({ index: 0, side: 'R' });
+      // The 4–5 is heavier, but the 4–2 leaves a 2, and two more tiles in the hand have one.
+      expect(choose(line, tiles('45 24 22 26'), 1)).toEqual({ index: 1, side: 'R' });
+      // The 3–4 goes on the end that leaves the number it can follow: play it on the 4, and the 3 it leaves fits the 3–1.
+      expect(choose(line.concat([[4, 4]]), tiles('34 13'), 1)).toEqual({ index: 0, side: 'R' });
+    }
+  });
+
+  test('the computer against itself plays whole rounds by the rules', () => {
+    let blocked = 0;
+    for (let game = 0; game < 300; game++) {
+      const { hands, bone } = deal();
+      const line = [];
+      let turn = opener(hands);
+      let passes = 0;
+      let out = -2;
+      for (let step = 0; step < 300 && out === -2; step++) {
+        const pick = choose(line, hands[turn], game % 2);
+        expect(!!pick).toBe(canPlay(line, hands[turn]));
+        if (pick) {
+          const [tile] = hands[turn].splice(pick.index, 1);
+          const open = openAfter(line, tile, pick.side);
+          lay(line, tile, pick.side);
+          expect(pick.side === 'L' ? line[0][0] : line[line.length - 1][1]).toBe(open);
+          expect(matched(line)).toBe(true);
+          passes = 0;
+          if (!hands[turn].length) out = turn;
+          else turn = 1 - turn;
+        } else if (bone.length) {
+          hands[turn].push(bone.pop());
+        } else if (++passes === 2) {
+          out = -1;
+        } else {
+          turn = 1 - turn;
+        }
+        // No tile is lost or made.
+        expect(new Set([...hands[0], ...hands[1], ...bone, ...line].map(name)).size).toBe(28);
+      }
+      expect(out).toBeGreaterThan(-2);
+      const { winner, points } = settle(hands, out);
+      if (out >= 0) expect(winner).toBe(out);
+      else blocked++;
+      expect(points).toBe(winner < 0 ? 0 : dots(hands[1 - winner]));
+      if (out < 0 && winner >= 0) expect(dots(hands[winner])).toBeLessThan(dots(hands[1 - winner]));
+      if (out < 0) expect(bone).toHaveLength(0);
+    }
+    // Some rounds end blocked.
+    expect(blocked).toBeGreaterThan(0);
   });
 });
