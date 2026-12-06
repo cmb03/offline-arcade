@@ -176,7 +176,7 @@ test('extra game folders join the arcade, and two games cannot share an id', asy
   const fixtures = path.join(root, 'tests', 'fixtures', 'games');
   const { parts } = await build({ extraGames: [fixtures] });
   expect([...parts.keys()].filter((file) => file.endsWith('/meta.js') && file.includes('fixtures')).sort()).toEqual(
-    ['faulty', 'loop', 'turns'].map((id) => `../tests/fixtures/games/${id}/meta.js`),
+    ['faulty', 'full', 'loop', 'turns'].map((id) => `../tests/fixtures/games/${id}/meta.js`),
   );
   await expect(build({ extraGames: [fixtures, fixtures] })).rejects.toThrow(/two games are called faulty/);
 });
