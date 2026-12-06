@@ -13,13 +13,18 @@ const ORIGINAL = '04a4744dbb430afc583376d389b0cd089cef83c23ccaf2ceffbc6b898fa144
 
 test('the build is the original file with one game renamed, and nothing else', () => {
   // The split was lossless: the build matched the original byte for byte.
-  // Since then one label changed, from "Connect Four" to "Four in a Row".
-  // Undo that rename and the original must come back exactly. This guard
-  // retires on purpose when games start moving onto the app contract.
+  // Since then one game was renamed, from "Connect Four" to "Four in a Row":
+  // four title labels, and the rules line "Connect four." which became
+  // "Line up four.". Undo those and the original must come back exactly.
+  // This guard retires on purpose when games start moving onto the app
+  // contract.
   const { html } = build();
   expect(html.match(/Four in a Row/g)).toHaveLength(4);
-  expect(html).not.toContain('Connect Four');
-  const restored = html.replaceAll('Four in a Row', 'Connect Four');
+  expect(html.match(/Line up four\./g)).toHaveLength(1);
+  expect(html).not.toMatch(/connect\s*four/i);
+  const restored = html
+    .replaceAll('Four in a Row', 'Connect Four')
+    .replaceAll('Line up four.', 'Connect four.');
   expect(Buffer.byteLength(restored)).toBe(203_944);
   expect(sha256(restored)).toBe(ORIGINAL);
 });

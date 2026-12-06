@@ -73,7 +73,7 @@ Everything runs in Chromium against a fresh build opened from `file://`, in two 
 | `tests/offline.spec.js` | Zero requests with the network off, fonts load from the file, and a static scan finds no URL or network API. |
 | `tests/rules.spec.js` | Chess move generation matches published perft counts on five positions. Every generated Sudoku has exactly one solution, judged by an independent solver. |
 | `tests/persist.spec.js` | Settings and a Sudoku in progress survive a reload. The arcade still runs when storage throws. |
-| `tests/build.spec.js` | The build equals the original file apart from one renamed label, is repeatable, and every file in `src/` is used exactly once. |
+| `tests/build.spec.js` | The build equals the original file apart from one renamed game, is repeatable, and every file in `src/` is used exactly once. |
 
 Conventions:
 
