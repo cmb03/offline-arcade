@@ -1,0 +1,48 @@
+<div class="hide" id="ch"><div class="ch-wrap">
+  <div class="tt-top"><button class="ib" id="chMenuBtn">&lsaquo; Menu</button><h2>Chess</h2><button class="ib" id="chUndo" disabled>${UNDO}Undo</button></div>
+  <div class="tt-score"><div class="sc ch-sc" id="chcW"><span class="dot" style="background:#fffaf0"></span><span id="chnW">You</span></div><button class="sc d ch-mid" id="chRulesBtn">Rules</button><div class="sc ch-sc" id="chcB"><span class="dot" style="background:#2a1a10"></span><span id="chnB">CPU</span></div></div>
+  <div class="ch-tray" id="chTrayTop"></div>
+  <div class="ch-frame"><div class="ch-board" id="chBoard"></div></div>
+  <div class="ch-tray" id="chTrayBot"></div>
+  <div class="tt-stat"><span id="chStat" role="status">Your move</span></div>
+  <p class="hint" id="chHint"></p>
+</div></div>
+
+<div class="ov hide" id="chmenu"><div class="card">
+  <button class="ib back" id="chHome">&lsaquo; All games</button>
+  <h1>Chess</h1>
+  <p class="sub">Trap the king. Win the game.</p>
+  <button class="btn b1 hide" id="chResume" style="width:100%;margin-bottom:10px">Resume game</button>
+  <div class="btns"><button class="btn b1" id="chgo1">1 Player</button><button class="btn b2" id="chgo2">2 Players</button></div>
+  <div class="opt full"><span>CPU level</span><div class="seg" id="chl"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button></div></div>
+  <div class="opt"><span>Sound</span><div class="seg" id="chsnd"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <p class="tip">In 1-player games you play White and move first.</p>
+  <button class="btn bw" id="chHowM" style="width:100%;margin-top:6px">How to play</button>
+</div></div>
+
+<div class="ov hide" id="chover"><div class="card">
+  <h2 id="choTitle">Checkmate!</h2><p class="sub" id="choWhy"></p>
+  <div class="stack"><button class="btn" id="choAgain">Play again</button><button class="btn bw" id="choSee">See the board</button><button class="btn bw" id="choMenu">Menu</button></div>
+</div></div>
+
+<div class="ov hide" id="chpromo"><div class="card">
+  <h2>Promote your pawn</h2><p class="sub">Pick what it becomes.</p>
+  <div class="ch-promo" id="chPromoBtns"></div>
+  <button class="btn bw" id="chPromoX" style="width:100%;margin-top:12px">Cancel</button>
+</div></div>
+
+<div class="ov hide" id="chrules"><div class="card rules">
+  <h2>How to play</h2>
+  <ol>
+    <li><b>Goal.</b> Checkmate the other king: attack it so it has no safe square and the attack can't be blocked or captured.</li>
+    <li><b>King</b> moves 1 square in any direction. <b>Queen</b> moves any distance in a straight line or diagonal. <b>Rook</b> moves in straight lines. <b>Bishop</b> moves on diagonals. <b>Knight</b> moves in an L (2 then 1) and can hop over pieces.</li>
+    <li><b>Pawns</b> move forward 1 square (or 2 on their first move) and capture 1 square diagonally forward.</li>
+    <li><b>Check.</b> If your king is attacked you must get it out of danger. You can never make a move that leaves your king in check.</li>
+    <li><b>Castling.</b> Once per game, if the king and a rook haven't moved and the squares between them are empty, tap the king and then the square two steps toward the rook. You can't castle out of, through or into check.</li>
+    <li><b>En passant.</b> If a pawn jumps 2 squares and lands beside your pawn, you can capture it as if it had moved 1, but only on your very next move.</li>
+    <li><b>Promotion.</b> A pawn that reaches the far row becomes a queen, rook, bishop or knight. You choose.</li>
+    <li><b>Draws.</b> Stalemate (no legal move but not in check), 50 moves each with no capture or pawn move, the same position three times, or too few pieces left to checkmate.</li>
+  </ol>
+  <p class="tip" style="text-align:left;margin:0 0 14px">Tap a piece to see its moves: dots are moves, rings are captures. Undo takes back your last move, and in 1-player games the CPU's reply too.</p>
+  <button class="btn" id="chRulesOk" style="width:100%">Got it</button>
+</div></div>

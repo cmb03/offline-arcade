@@ -1,0 +1,45 @@
+/* VOICE: loud, bouncy, arcade-cabinet joy
+   IDEA: a real air hockey table squeezed onto a tray table
+   PICTURE: the table itself fills the screen; a CPU-vs-CPU demo plays behind the menu
+   COLOUR and TYPE: tangerine cabinet, ice-white dotted surface, blue vs red, yellow puck; Bungee + Rubik
+   LAYOUT: full-bleed table, menu card floating on top, stacks on phones */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#241631;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.45 Rubik,system-ui,sans-serif;color:#2a1a10}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(36,22,49,.5);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);z-index:5}
+.ov.hide{display:none}
+.card{background:#fff8ef;border-radius:24px;padding:20px 18px;width:min(410px,100%);max-height:100%;overflow:auto;border:4px solid #2a1a10;box-shadow:0 8px 0 #c24e00,0 24px 60px rgba(0,0,0,.45);text-align:center;touch-action:pan-y}
+h1,h2{font:400 clamp(30px,9vw,42px)/1.02 Bungee,Impact,system-ui;margin:0 0 4px;color:#ff6a13;text-shadow:3px 3px 0 #2a1a10;text-wrap:balance}
+h2{font-size:clamp(28px,8vw,38px)}
+.sub{margin:0 0 14px;font-weight:500;color:#6b4a36}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.btn{font:400 19px/1 Bungee,Impact,system-ui;padding:15px 8px;border-radius:14px;border:3px solid #2a1a10;box-shadow:0 5px 0 #2a1a10;cursor:pointer;color:#fff;background:#ff7a1a;touch-action:manipulation}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #2a1a10}
+.btn:focus-visible,.seg button:focus-visible{outline:3px solid #1f6fff;outline-offset:2px}
+.b1{background:#1f6fff}.b2{background:#ff2d55}.bw{background:#fff;color:#2a1a10}
+.opt{display:grid;grid-template-columns:5.6em 1fr;align-items:center;gap:8px;margin:8px 0;text-align:left}
+.opt>span{font:700 13px Rubik,system-ui;color:#6b4a36}
+.seg{display:flex;gap:5px}
+.seg button{flex:1;min-height:40px;font:700 14px Rubik,system-ui;border:2px solid #2a1a10;border-radius:10px;background:#fff;color:#2a1a10;cursor:pointer;padding:0 4px;touch-action:manipulation}
+.seg button.on{background:#ffd23f;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.pw{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:12px 0 8px;text-align:left;font-size:13px;font-weight:500}
+.pw i{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid #2a1a10;vertical-align:-2px;margin-right:6px}
+.tip{font-size:13px;color:#6b4a36;margin:10px 0 0}
+#rec{font-weight:700;color:#2a1a10}
+#final{font:400 30px Bungee,Impact,system-ui;margin:4px 0 16px}
+#pause{position:fixed;z-index:4;width:44px;height:44px;border-radius:50%;border:3px solid #2a1a10;background:#ffd23f;cursor:pointer;display:none;padding:0;box-shadow:0 3px 0 #2a1a10}
+#pause::before,#pause::after{content:"";position:absolute;top:12px;width:5px;height:14px;background:#2a1a10;border-radius:2px}
+#pause::before{left:13px}#pause::after{right:13px}
+.stack{display:grid;gap:10px}
+
+.hide{display:none!important}
+.ib{min-height:44px;padding:0 14px;border-radius:12px;border:3px solid #2a1a10;background:#fff8ef;color:#2a1a10;font:700 14px Rubik,system-ui;box-shadow:0 3px 0 #2a1a10;cursor:pointer;touch-action:manipulation}
+.ib:active{transform:translateY(2px);box-shadow:0 1px 0 #2a1a10}
+.back{display:block;margin:-4px 0 10px}
+.game{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px;border:3px solid #2a1a10;border-radius:18px;background:#fff;box-shadow:0 5px 0 #2a1a10;cursor:pointer;margin-bottom:14px;font:inherit;color:#2a1a10;touch-action:manipulation}
+.game:active{transform:translateY(4px);box-shadow:0 1px 0 #2a1a10}
+.game svg{flex:none;width:78px;height:78px}
+.game b{display:block;font:400 22px/1.1 Bungee,Impact,system-ui;margin-bottom:3px}
+.game small{font-size:14px;color:#6b4a36;font-weight:500}

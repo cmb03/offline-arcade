@@ -1,0 +1,23 @@
+#c4{position:fixed;inset:0;z-index:6;background:#241631;overflow-y:auto;touch-action:pan-y}
+.c4-wrap{max-width:560px;min-height:100%;margin:0 auto;padding:12px 14px 24px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.c4-wrap .tt-score{margin:0 auto}
+#c4menu{z-index:7}#c4rules{z-index:8}
+.c4-frame{background:linear-gradient(#ff8c2e,#e86300);border:4px solid #2a1a10;border-radius:22px;padding:9px;box-shadow:0 8px 0 #c24e00,0 20px 40px rgba(0,0,0,.4);width:min(100%,62vh,520px);margin:0 auto}
+.c4-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:7px;background:#2a6b66;border:3px solid #2a1a10;border-radius:12px}
+.c4-c{position:relative;aspect-ratio:1;border-radius:50%;background:#123c3c;box-shadow:inset 0 4px 0 rgba(0,0,0,.4);border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+.c4-c:focus-visible{outline:3px solid #ffd23f;outline-offset:1px}
+.c4-c.hint{background:#1c5555}
+.c4-d{position:absolute;inset:3%;border-radius:50%;border:3px solid #2a1a10;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);pointer-events:none}
+.c4-d.b{background:radial-gradient(circle at 35% 30%,#7fb0ff,#1f6fff 60%,#0b3fae)}
+.c4-d.r{background:radial-gradient(circle at 35% 30%,#ff9fb0,#ff2d55 60%,#b3123a)}
+.c4-d::before{content:"";position:absolute;inset:20%;border-radius:50%;border:2px solid rgba(255,255,255,.4)}
+.c4-d.new{z-index:2;animation:c4drop calc(.14s + var(--d)*.05s) cubic-bezier(.55,0,1,1) both,c4bounce .2s ease-out calc(.14s + var(--d)*.05s)}
+@keyframes c4drop{from{transform:translateY(calc(var(--d)*-117%))}to{transform:none}}
+@keyframes c4bounce{40%{transform:translateY(-12%)}}
+.c4-d.win{box-shadow:0 0 0 4px #ffd23f,inset 0 -4px 0 rgba(0,0,0,.25);animation:c4pulse .6s ease-in-out infinite}
+@keyframes c4pulse{50%{transform:scale(.84)}}
+#c4Stat{display:inline-block;padding:7px 18px;border-radius:999px;border:3px solid #2a1a10;font:400 clamp(16px,4.6vw,20px)/1.2 Bungee,Impact,system-ui;color:#fff;box-shadow:0 4px 0 #2a1a10;background:#1f6fff}
+.c4-wrap .tt-stat{margin-top:4px}.c4-wrap .hint{margin:0}
+#c4 .tt-top h2{font-size:clamp(16px,4.8vw,26px);white-space:nowrap}
+.c4-mid{font:700 14px Rubik,system-ui;color:#2a1a10;cursor:pointer;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){.c4-d.new,.c4-d.win{animation:none}}

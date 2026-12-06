@@ -6,8 +6,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-/** Absolute path of the arcade file under test. Override with ARCADE_FILE. */
-export const ARCADE_FILE = path.resolve(root, process.env.ARCADE_FILE ?? 'offline-arcade.html');
+/**
+ * Absolute path of the arcade file under test: a fresh build, made by
+ * global-setup.js before the run. Override with ARCADE_FILE.
+ */
+export const ARCADE_FILE = path.resolve(root, process.env.ARCADE_FILE ?? 'dist/offline-arcade.html');
 export const ARCADE_URL = pathToFileURL(ARCADE_FILE).href;
 
 export const test = base.extend({

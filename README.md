@@ -27,13 +27,24 @@ Actual gameplay screenshots captured at phone width. Six games support solo play
 
 **How many good games fit in one file before it stops feeling instant on a phone?**
 
-The current build is **203,944**, including game logic, styles, graphics, and two embedded fonts. Canvas, SVG, and CSS draw the arcade; Web Audio synthesizes the sounds. The browser doesn't need to fetch a library, image, font, or audio file to play.
+The current build is **203,944 bytes**, including game logic, styles, graphics, and two embedded fonts. Canvas, SVG, and CSS draw the arcade; Web Audio synthesizes the sounds. The browser doesn't need to fetch a library, image, font, or audio file to play.
 
-The next milestone is a reproducible single-file build and repeatable offline tests. From there, the goal is **30 games** while tracking file size, startup time, and memory as the library grows. One downloadable file is the constraint, not a shortcut around building real games.
+The single file is now built from source and checked by automated offline tests. The goal is **30 games** while tracking file size, startup time, and memory as the library grows. One downloadable file is the constraint, not a shortcut around building real games.
 
-## Build snapshot
+## Build it yourself
 
-This repo contains the [playable HTML build](./offline-arcade.html) and the [project plan](./Offline%20Arcade%20Project%20Plan.docx). The plan covers the modular source layout, game roadmap, and measurement ideas. Those are next steps, not features already shipped in this snapshot.
+The source lives in [`src/`](./src/): a small shared core, one folder per game, and the two fonts. A dependency-free Node script joins it into the single file.
+
+```
+npm ci            # installs the test runner; the build itself needs only Node
+npm run build     # writes dist/offline-arcade.html
+npm test          # builds, then plays every game in a headless browser
+npm run size      # shows where the bytes go
+```
+
+The build is lossless: a test checks that it reproduces the original hand-written file byte for byte. Other tests open the file with the network off and fail on any request, play each game with touch and with a mouse, and check the chess and Sudoku engines against outside references. [docs/size-report.md](./docs/size-report.md) has the current size breakdown.
+
+The [project plan](./Offline%20Arcade%20Project%20Plan.docx) covers the game roadmap and the measurements still to come. A shared shell, saved games and the next 23 games are planned work, not features of this build.
 
 ## Font credits
 
