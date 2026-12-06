@@ -3,7 +3,7 @@
 // tests/fixtures/games, opened from the real home screen of the real shell.
 import { test as base, expect } from '@playwright/test';
 import { TEST_ARCADE_URL } from './support/test-arcade.js';
-import { trackHeld, held, repaints } from './support/leaks.js';
+import { trackHeld, held, repaints, setHidden } from './support/leaks.js';
 import { turns, loop, faulty } from './drivers/fixtures.js';
 import { games } from './drivers/index.js';
 import home from './drivers/home.js';
@@ -26,13 +26,6 @@ const test = base.extend({
     await use((selector) => (hasTouch ? page.locator(selector).tap() : page.locator(selector).click()));
   },
 });
-
-/** Makes the page believe it was hidden or shown, as when the player switches apps. */
-const setHidden = (page, hidden) =>
-  page.evaluate((value) => {
-    Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
-    document.dispatchEvent(new Event('visibilitychange'));
-  }, hidden);
 
 test('a turn-based game leaves nothing behind', async ({ page, arcade, press }) => {
   const atHome = await held(page);
@@ -127,7 +120,24 @@ test('a game comes back as it was left', async ({ page, arcade, press }) => {
   expect(arcade.problems).toEqual([]);
 });
 
-test('timers and frames stop while the page is hidden, and carry on after', async ({ page, arcade, press }) => {
+test('a frame is never handed less than no time, even if the clock steps back', async ({ page, arcade, press }) => {
+  await press(loop.tile);
+  await press(loop.start[1]);
+  await expect.poll(() => loop.frames(page)).toBeGreaterThan(3);
+  // The next frame is told it happened five seconds before the last one.
+  await page.evaluate(() => {
+    const real = window.requestAnimationFrame;
+    window.requestAnimationFrame = (fn) => {
+      window.requestAnimationFrame = real;
+      return real((now) => fn(now - 5000));
+    };
+  });
+  const before = await loop.frames(page);
+  await expect.poll(() => loop.frames(page)).toBeGreaterThan(before + 3);
+  expect(await loop.leastStep(page)).toBe(0);
+});
+
+test('timers and frames stop while the page is hidden. A turn-based game carries on after, and a real-time game waits to be resumed', async ({ page, arcade, press }) => {
   await press(loop.tile);
   await press(loop.start[1]);
   await expect.poll(() => loop.frames(page)).toBeGreaterThan(5);
@@ -136,7 +146,13 @@ test('timers and frames stop while the page is hidden, and carry on after', asyn
   const frozen = await loop.frames(page);
   await repaints(page, 20);
   expect(await loop.frames(page)).toBe(frozen);
+  // A game played in real time does not start again by itself. It waits behind the Paused card.
   await setHidden(page, false);
+  await expect(page.locator(loop.paused.card)).toBeVisible();
+  expect(await loop.state(page)).toBe('paused');
+  await repaints(page, 20);
+  expect(await loop.frames(page)).toBe(frozen);
+  await press(loop.paused.resume);
   expect(await loop.state(page)).toBe('running');
   await expect.poll(() => loop.frames(page)).toBeGreaterThan(frozen);
   await loop.toMenu(page, press);

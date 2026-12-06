@@ -5,6 +5,7 @@ import { makePuzzle } from '../src/games/sudoku/engine.js';
 import ticTacToe from './drivers/tic-tac-toe.js';
 import fourInARow from './drivers/four-in-a-row.js';
 import dominoes from './drivers/dominoes.js';
+import airHockey from './drivers/air-hockey.js';
 
 test('settings survive a reload', async ({ page, arcade, press }) => {
   await press(ticTacToe.tile);
@@ -58,6 +59,55 @@ test('Dominoes settings saved by an earlier file are still the ones chosen, and 
   await page.reload();
   await press(dominoes.tile);
   await expect(page.locator(dominoes.option('target', 1))).toHaveClass(/\bon\b/);
+});
+
+test('Air Hockey settings and the record against the computer, saved by an earlier file, are found and kept the way that file kept them', async ({ page, arcade, press }) => {
+  // The released file keeps the CPU level as a position, the target as the
+  // score itself, Power-ups as 1 for on, and the record in an item of its own.
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('tth-set')));
+  await page.evaluate(() => {
+    localStorage.setItem('tth-set', JSON.stringify({ diff: 3, target: 11, pow: 0 }));
+    localStorage.setItem('tth-rec', JSON.stringify({ w: 3, l: 1 }));
+  });
+  await page.reload();
+  await press(airHockey.tile);
+  await expect(page.locator(airHockey.option('level', 3))).toHaveClass(/\bon\b/);
+  await expect(page.locator(airHockey.option('target', 2))).toHaveClass(/\bon\b/);
+  await expect(page.locator(airHockey.option('powers', 1))).toHaveClass(/\bon\b/);
+  await expect(page.locator(airHockey.record)).toHaveText('Your record vs CPU: 3 wins, 1 loss');
+
+  await press(airHockey.option('level', 0));
+  await press(airHockey.option('target', 0));
+  await press(airHockey.option('powers', 0));
+  expect(await kept()).toMatchObject({ diff: 0, target: 5, pow: 1 });
+  await press(airHockey.option('powers', 1));
+  expect(await kept()).toMatchObject({ pow: 0 });
+
+  // A lost match is added to the record that was found.
+  await airHockey.fixDice(page, 1);
+  await press(airHockey.start[1]);
+  for (let goals = 1; goals <= 5; goals++) await airHockey.ownGoal(page, 1);
+  await expect(page.locator(airHockey.result.card)).toBeVisible({ timeout: 10_000 });
+  expect(await airHockey.kept(page)).toEqual({ w: 3, l: 2 });
+  await press(airHockey.result.menu);
+  await expect(page.locator(airHockey.record)).toHaveText('Your record vs CPU: 3 wins, 2 losses');
+  await page.reload();
+  await press(airHockey.tile);
+  await expect(page.locator(airHockey.record)).toHaveText('Your record vs CPU: 3 wins, 2 losses');
+  await expect(page.locator(airHockey.option('level', 0))).toHaveClass(/\bon\b/);
+  await expect(page.locator(airHockey.option('target', 0))).toHaveClass(/\bon\b/);
+
+  // A target that is not one of the three is not a choice: the menu shows 7. A record that cannot be read is no record.
+  await page.evaluate(() => {
+    localStorage.setItem('tth-set', JSON.stringify({ target: 9 }));
+    localStorage.setItem('tth-rec', '{');
+  });
+  await page.reload();
+  await press(airHockey.tile);
+  await expect(page.locator(airHockey.option('target', 1))).toHaveClass(/\bon\b/);
+  await expect(page.locator(airHockey.option('level', 1))).toHaveClass(/\bon\b/);
+  await expect(page.locator(airHockey.option('powers', 0))).toHaveClass(/\bon\b/);
+  await expect(page.locator(airHockey.record)).toHaveText('');
 });
 
 test('a Sudoku in progress survives a reload', async ({ page, arcade, press }) => {
@@ -140,5 +190,34 @@ test('the arcade still works when storage is unavailable', async ({ page, press 
   await press(ticTacToe.start[1]);
   await press(ticTacToe.square(4));
   expect((await ticTacToe.position(page))[4]).toBe('X');
+  expect(errors).toEqual([]);
+});
+
+test('with storage unavailable, a match against the computer is still counted until the page is closed', async ({ page, press }) => {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.addInitScript(() => {
+    const blocked = () => {
+      throw new DOMException('blocked', 'SecurityError');
+    };
+    Object.defineProperty(window, 'localStorage', { get: blocked });
+  });
+  await page.goto(ARCADE_URL);
+  await press(airHockey.tile);
+  await expect(page.locator(airHockey.record)).toHaveText('');
+  await press(airHockey.option('level', 0));
+  await press(airHockey.option('target', 0));
+  await press(airHockey.option('powers', 1));
+  await airHockey.fixDice(page, 1);
+  await press(airHockey.start[1]);
+  for (let goals = 1; goals <= 5; goals++) await airHockey.ownGoal(page, 1);
+  await expect(page.locator(airHockey.result.title)).toHaveText('CPU wins!', { timeout: 10_000 });
+  await press(airHockey.result.menu);
+  await expect(page.locator(airHockey.record)).toHaveText('Your record vs CPU: 0 wins, 1 loss');
+  // The choices made on the menu hold for the visit too.
+  await press(airHockey.home);
+  await press(airHockey.tile);
+  await expect(page.locator(airHockey.option('target', 0))).toHaveClass(/\bon\b/);
+  await expect(page.locator(airHockey.record)).toHaveText('Your record vs CPU: 0 wins, 1 loss');
   expect(errors).toEqual([]);
 });

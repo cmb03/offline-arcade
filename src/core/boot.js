@@ -1,3 +1,2 @@
-newMatch();resize();recLine();show('home');state='play';
+show('home');
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{});
-requestAnimationFrame(frame);

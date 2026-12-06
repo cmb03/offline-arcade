@@ -1,0 +1,40 @@
+/* The table is one canvas the size of the screen. The only other thing on it
+   is the pause button, which sits beside the centre line. */
+& {
+  background: #241631; /* the dark around the table, before the first frame is drawn */
+}
+canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.pause {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 3px solid #2a1a10;
+  border-radius: 50%;
+  background: #ffd23f;
+  box-shadow: 0 3px 0 #2a1a10;
+  cursor: pointer;
+}
+.pause::before,
+.pause::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  width: 5px;
+  height: 14px;
+  border-radius: 2px;
+  background: #2a1a10;
+}
+.pause::before {
+  left: 13px;
+}
+.pause::after {
+  right: 13px;
+}

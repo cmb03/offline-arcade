@@ -6,8 +6,8 @@ import home from './drivers/home.js';
 import dominoes from './drivers/dominoes.js';
 import sudoku from './drivers/sudoku.js';
 
-/** The games a player can leave and come back to. Air Hockey is not one yet: leaving a match ends it. */
-const resumable = games.filter((game) => game.resume);
+/** The games a player can leave and come back to. Air Hockey is not one yet: leaving a match for the home screen ends it. */
+const resumable = games.filter((game) => game.resume && !game.endsOnLeaving);
 
 /** Starts a one-player game, plays the driver's few moves, and goes home. Returns what is on the board. */
 const playAndLeave = async (game, { page, press, hasTouch }) => {
@@ -58,7 +58,7 @@ for (const game of resumable) {
 }
 
 test('a game that cannot be picked up again is not offered', async ({ page, arcade, press, hasTouch }) => {
-  const others = games.filter((game) => !game.resume);
+  const others = games.filter((game) => !resumable.includes(game));
   expect(others.map((game) => game.name)).toEqual(['Air Hockey']);
   for (const game of others) {
     await press(game.tile);

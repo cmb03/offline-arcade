@@ -7,7 +7,7 @@
 // The game's own code is in the host. This file decides what the host runs
 // and which of the shell's screens is on top.
 import { createHost } from './host.js';
-import { menuCard, passCard, resultCard, rulesCard, topBar } from './screens.js';
+import { menuCard, passCard, pauseCard, resultCard, rulesCard, topBar } from './screens.js';
 
 /**
  * `kit` is what the shell lends a game (sound, vibration, effects).
@@ -29,6 +29,7 @@ export function createSession(parent, kit, settings, show) {
   let bar = null;
   let ask = null; // draws a card the game has put up over itself: pass the phone, or a round's result
   let asked = null; // that card, while it is on screen
+  let paused = null; // the Paused card, while it is up
 
   const key = (option) => `${game.meta.id}.${option.key}`;
   /** The option values as the menu shows them now. */
@@ -58,7 +59,9 @@ export function createSession(parent, kit, settings, show) {
     rules?.remove();
     result?.remove();
     asked?.remove();
-    menu = rules = result = asked = null;
+    paused?.remove();
+    menu = rules = result = asked = paused = null;
+    host.release('pause');
   };
 
   /**
@@ -92,6 +95,7 @@ export function createSession(parent, kit, settings, show) {
   const host = createHost(parent, kit, {
     changed: () => bar?.undo(host.canUndo()),
     rules: () => openRules(),
+    pause: () => pause(),
     round: (what, next) => put(() => resultCard(app, what, (name) => (name === 'menu' ? toMenu() : answer(next)), 'Next round')),
     pass: (who, ready) => put(() => passCard(who, () => answer(ready))),
     end: (what) => {
@@ -103,6 +107,34 @@ export function createSession(parent, kit, settings, show) {
     },
     gone: leave,
   }, settings);
+
+  /**
+   * Pauses a game in play behind the Paused card: Resume, Restart with the
+   * same number of people, or the menu. From the menu the game can still be
+   * resumed, and it comes back running.
+   */
+  const pause = () => {
+    if (state !== 'play' || !playing || over || paused) return;
+    if (rules) closeRules();
+    paused = pauseCard(host.status(), (name) => (name === 'resume' ? unpause() : name === 'menu' ? toMenu() : act('start', opts.humans)));
+    parent.append(paused);
+    host.hold('pause');
+  };
+  const unpause = () => {
+    paused.remove();
+    paused = null;
+    host.release('pause');
+  };
+  // A game played in real time is paused by Esc or P, and resumed by them.
+  // It is also paused when the player leaves the page, and it does not start
+  // again by itself when they come back.
+  const realtime = () => game?.meta.kind === 'realtime';
+  addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' && event.key !== 'p') return;
+    if (paused) unpause();
+    else if (realtime()) pause();
+  });
+  document.addEventListener('visibilitychange', () => document.hidden && realtime() && pause());
 
   const openRules = () => {
     if (rules) return;
@@ -119,13 +151,15 @@ export function createSession(parent, kit, settings, show) {
   /** Puts a game in the host. `how` is what host.mount takes. */
   const run = async (how) => {
     bar = topBar({ meta: game.meta, app }, (name) => (name === 'menu' ? toMenu() : name === 'undo' ? host.undo() : openRules()));
+    // A game that fills the screen has no bar above it. It has a pause button of its own.
+    const full = app.layout === 'full';
     playing = !how.demo;
     over = false;
     opts = how.opts;
     // A card from the game that is leaving goes with it. The game that comes puts its own up.
     asked?.remove();
     ask = asked = null;
-    await host.mount(game, { ...how, seats: seats(how.opts.humans, how.demo), bar: bar.el });
+    await host.mount(game, { ...how, seats: seats(how.opts.humans, how.demo), bar: full ? null : bar.el });
     bar.undo(host.canUndo());
   };
 

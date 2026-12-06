@@ -36,8 +36,9 @@ export function createTime(guard) {
 
   const tick = (now) => {
     request = 0;
-    // Seconds since the last frame. Capped, so a long stall is not one giant step.
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+    // Seconds since the last frame. Capped, so a long stall is not one giant
+    // step, and never less than nothing, should the clock ever step back.
+    const dt = last ? Math.min(0.05, Math.max(0, (now - last) / 1000)) : 1 / 60;
     last = now;
     for (const fn of [...frames]) fn(dt);
     loop();
