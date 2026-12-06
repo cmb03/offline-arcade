@@ -1,4 +1,4 @@
-/* Offline Arcade: Connect Four (self-contained; plugs in through window.ARC) */
+/* Offline Arcade: Four in a Row (self-contained; plugs in through window.ARC) */
 (()=>{
 const A=window.ARC;if(!A)return;
 const $=A.$,S=A.S,COL=A.COL;

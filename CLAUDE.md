@@ -73,7 +73,7 @@ Everything runs in Chromium against a fresh build opened from `file://`, in two 
 | `tests/offline.spec.js` | Zero requests with the network off, fonts load from the file, and a static scan finds no URL or network API. |
 | `tests/rules.spec.js` | Chess move generation matches published perft counts on five positions. Every generated Sudoku has exactly one solution, judged by an independent solver. |
 | `tests/persist.spec.js` | Settings and a Sudoku in progress survive a reload. The arcade still runs when storage throws. |
-| `tests/build.spec.js` | The build is lossless and repeatable, and every file in `src/` is used exactly once. |
+| `tests/build.spec.js` | The build equals the original file apart from one renamed label, is repeatable, and every file in `src/` is used exactly once. |
 
 Conventions:
 
@@ -97,4 +97,4 @@ Headless Chromium says nothing about real phones. `tools/phone-probe.html` is a 
 
 ## Size budgets
 
-30 KB per game, 40 KB for the shell, 1 MB for the v1.0 file. Word Guess (#24) may reach 150 KB. A PR that breaks a budget must say why. The file is 203,944 bytes today, of which 66,646 are the two fonts.
+30 KB per game, 40 KB for the shell, 1 MB for the v1.0 file. Word Guess (#24) may reach 150 KB. A PR that breaks a budget must say why. `docs/size-report.md` has the current numbers.

@@ -16,7 +16,7 @@ const EMPTY = '-'.repeat(42);
 
 export default {
   id: 'four-in-a-row',
-  name: 'Connect Four',
+  name: 'Four in a Row',
   tile: '#pickC4',
   menu: '#c4menu',
   screen: '#c4',
