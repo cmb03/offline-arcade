@@ -21,8 +21,8 @@ src/             source, joined by the build. Read src/README.md before editing.
   core/          shared styles, home screen, settings, sound, effects, window.ARC
   games/<id>/    tile.html, style.css, markup.html, engine.js, game.js
   fonts/         Bungee and Rubik (.woff2) and their @font-face rules
-build/           build.mjs, size-report.mjs, release.mjs, pin.mjs (Node only, no dependencies)
-tests/           Playwright specs, one driver per game, shared helpers
+build/           build.mjs, size-report.mjs, release.mjs, pin.mjs, budgets.mjs
+tests/           Playwright specs, one driver per game, shared helpers, a fixture arcade
 tools/           phone-probe.html for real-device checks
 dist/            build output. Git-ignored.
 docs/            size report, contract draft, font licences, screenshots
@@ -40,13 +40,13 @@ Do not trade these away for convenience. If one blocks a good idea, write down t
 - **Works as a downloaded file.** Opened from `file://` or a phone's file manager. Never depend on HTTPS, service workers or storage being available.
 - **Drawn and synthesised in code.** SVG, CSS or canvas for graphics. Web Audio for sound.
 - **Touch first.** Mouse and keyboard also work. The tests run both.
-- **No frameworks or runtime dependencies.** Dev-time tools are fine.
+- **No frameworks or runtime dependencies.** Dev-time tools are fine. There are two: esbuild and Playwright. Adding a third needs a reason in the PR.
 - **Generic names only.** No trademarked game names.
 
 ## Commands
 
 ```
-npm ci             # install the test runner (Playwright, the only dev dependency)
+npm ci             # install the two dev tools: esbuild (bundler) and Playwright (tests)
 npm run build      # join src/ into dist/offline-arcade.html
 npm test           # build, then run every check against the fresh build
 npm run size       # print where the bytes go (add -- --write to save docs/size-report.md)
@@ -62,7 +62,17 @@ In a Claude cloud session Chromium is already installed. Elsewhere run `npx play
 
 Until step 3 is finished, the files in `src/` are pinned by hash in `tests/legacy-fragments.json`. If you change one on purpose, run `npm run pin -- --write` and commit the list with the change. When a game moves onto the contract, its entries leave the list.
 
-`build/build.mjs` expands two markers, starting from `src/index.html`: `{{> path}}` inserts a text file without its final newline, and `{{base64 path}}` inserts a binary file as base64. It transforms nothing else, so the same source always gives the same bytes. Every file in `src/` must end with a newline and be included exactly once.
+`build/build.mjs` expands three markers, starting from `src/index.html`:
+
+- `{{> path}}` inserts a text file without its final newline. Legacy fragments come in this way, untouched.
+- `{{base64 path}}` inserts a binary file as base64.
+- `{{bundle path}}` bundles an ES module and everything it imports into one minified script, with esbuild. Nothing in `src/` uses it yet; the shell will.
+
+The same source always gives the same bytes. Every text fragment in `src/` must end with a newline. Every file in `src/` must be used exactly once, as text or in a bundle.
+
+**How games are packed.** Bundled code may import `arcade:games`. The build writes that module from the folders it finds: `games/<id>/meta.js` is imported up front, and `games/<id>/index.js` sits behind `load()`. A game's code is in the file but runs only when the game is first opened. `tests/packaging.spec.js` proves it on `tests/fixtures/arcade`. A folder is a game when it has a `meta.js`; no shared file lists the games.
+
+The build refuses a bundle that contains `<!--`, `<script`, `</script` or an unresolved `import()`, because the script is placed inline in the page.
 
 `dist/` is never committed. `npm run release` is the only thing that changes the root `offline-arcade.html`. Run it when CB calls a release, and commit the file with the refreshed `docs/size-report.md`.
 
@@ -76,7 +86,8 @@ Everything runs in Chromium against a fresh build opened from `file://`, in two 
 | `tests/offline.spec.js` | Zero requests with the network off, fonts load from the file, and a static scan finds no URL or network API. |
 | `tests/rules.spec.js` | Chess move generation matches published perft counts on five positions. Every generated Sudoku has exactly one solution, judged by an independent solver. |
 | `tests/persist.spec.js` | Settings and a Sudoku in progress survive a reload. The arcade still runs when storage throws. |
-| `tests/build.spec.js` | Legacy fragments match their pinned hashes, the build is repeatable, no trademarked game name is in it, and every file in `src/` is used exactly once. |
+| `tests/build.spec.js` | Legacy fragments match their pinned hashes, the build is repeatable, no trademarked game name is in it, every file in `src/` is used exactly once, sizes are inside their budgets, and an unsafe bundle is refused. |
+| `tests/packaging.spec.js` | Opening the arcade runs no game. A game's code runs when it is first opened, once. Checked on the fixture arcade with a canary, and the canary is shown to notice a game imported up front. |
 
 Conventions:
 
@@ -100,4 +111,4 @@ Headless Chromium says nothing about real phones. `tools/phone-probe.html` is a 
 
 ## Size budgets
 
-30 KB per game, 40 KB for the shell, 1 MB for the v1.0 file. Word Guess (#24) may reach 150 KB. A PR that breaks a budget must say why. `docs/size-report.md` has the current numbers.
+30 KB per game, 40 KB for the shell, 1 MB for the v1.0 file. Word Guess (#24) may reach 150 KB. A kilobyte is 1,000 bytes. The numbers live in `build/budgets.mjs` and a test enforces them. Do not raise one without CB. `docs/size-report.md` has the sizes at the last release; `npm run size` prints the current ones.

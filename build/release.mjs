@@ -13,9 +13,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RELEASED = path.join(ROOT, 'offline-arcade.html');
 
 const before = fs.existsSync(RELEASED) ? fs.statSync(RELEASED).size : 0;
-const { html } = writeBuild();
+const { html } = await writeBuild();
 fs.copyFileSync(OUT, RELEASED);
-fs.writeFileSync(path.join(ROOT, 'docs', 'size-report.md'), sizeReport());
+fs.writeFileSync(path.join(ROOT, 'docs', 'size-report.md'), await sizeReport());
 
 const after = Buffer.byteLength(html);
 const delta = after - before;

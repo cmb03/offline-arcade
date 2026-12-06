@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { build } from './build.mjs';
+import { build, GLUE } from './build.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPORT = path.join(ROOT, 'docs', 'size-report.md');
@@ -25,16 +25,17 @@ function kind(file) {
   return 'script';
 }
 
-export function sizeReport() {
-  const { html, parts } = build();
-  const total = Buffer.byteLength(html);
-  const gzip = zlib.gzipSync(html, { level: 9 }).length;
-
+/**
+ * Sorts a build's parts into the lines the budgets are written against:
+ * the fonts, each game, and everything else (core, shell, page skeleton and
+ * bundler overhead), which is the shell's share.
+ */
+export function groupSizes(parts) {
   const groups = new Map([['Fonts', 0], ['Core', 0]]);
   const games = new Map();
   for (const [file, bytes] of parts) {
     const [top, id] = file.split('/');
-    if (top === 'games') {
+    if (top === 'games' && file !== GLUE) {
       const row = games.get(id) ?? { tile: 0, style: 0, markup: 0, engine: 0, script: 0, total: 0 };
       row[kind(file)] += bytes;
       row.total += bytes;
@@ -44,6 +45,14 @@ export function sizeReport() {
       groups.set(group, groups.get(group) + bytes);
     }
   }
+  return { groups, games };
+}
+
+export async function sizeReport() {
+  const { html, parts } = await build();
+  const total = Buffer.byteLength(html);
+  const gzip = zlib.gzipSync(html, { level: 9 }).length;
+  const { groups, games } = groupSizes(parts);
   const sortedGames = [...games].sort((a, b) => b[1].total - a[1].total);
   const share = (n) => ((100 * n) / total).toFixed(1) + '%';
 
@@ -73,7 +82,7 @@ Per-game figures are approximate for now. The source is still fragments of the o
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const report = sizeReport();
+  const report = await sizeReport();
   if (process.argv.includes('--write')) {
     fs.mkdirSync(path.dirname(REPORT), { recursive: true });
     fs.writeFileSync(REPORT, report);
