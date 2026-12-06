@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline Arcade: phone probe</title>
+<!--
+  A one-file test page for real phones. It answers the questions the arcade's
+  design depends on when the file is opened from a file manager:
+
+    1. Does anything written to storage survive closing and reopening the file?
+    2. Does the Back button step back inside the page instead of closing it?
+    3. Can a Web Worker be started from a Blob, so CPU opponents can think
+       without freezing the screen?
+
+  It sends nothing anywhere. Results stay on the screen until you copy them.
+-->
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 640px; margin-inline: auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 24px 0 8px; }
+  p { margin: 8px 0; }
+  ol { padding-left: 1.3em; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td { padding: 6px 8px; border-bottom: 1px solid #8884; vertical-align: top; word-break: break-word; }
+  td:first-child { width: 42%; font-weight: 600; }
+  .ok { color: #0a7d32; } .no { color: #c0261b; } .na { color: #8a6d00; }
+  button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 2px solid currentColor; background: none; color: inherit; margin: 4px 6px 4px 0; }
+  textarea { width: 100%; height: 150px; font: 12px/1.4 ui-monospace, monospace; box-sizing: border-box; }
+  .big { font-size: 20px; font-weight: 700; padding: 10px 12px; border-radius: 10px; background: #8882; }
+</style>
+</head>
+<body>
+<h1>Offline Arcade: phone probe</h1>
+<p>Open this file from your phone's file manager, the way a player would. Nothing is sent anywhere.</p>
+
+<h2>What to do</h2>
+<ol>
+  <li>Read the visit count below. It should say <b>1</b> the first time.</li>
+  <li>Tap <b>Test Back button</b>, then press the phone's Back button once.</li>
+  <li>Tap <b>Test sound and buzz</b>.</li>
+  <li>Close the browser tab or viewer completely. Open the same file again. Note the visit count.</li>
+  <li>Tap <b>Select results</b>, copy, and paste them into the chat.</li>
+</ol>
+
+<p class="big">Visit count: <span id="visits">…</span></p>
+<p>
+  <button id="backBtn">Test Back button</button>
+  <button id="soundBtn">Test sound and buzz</button>
+  <button id="resetBtn">Reset counters</button>
+</p>
+
+<h2>Results</h2>
+<table id="table"></table>
+
+<h2>Copy these</h2>
+<p><button id="selectBtn">Select results</button></p>
+<textarea id="out" readonly></textarea>
+
+<script>
+'use strict';
+const results = {};
+const rows = [];
+const KEY = 'oa-probe';
+
+function report(name, value, state) {
+  results[name] = value;
+  const existing = rows.find((r) => r.name === name);
+  if (existing) Object.assign(existing, { value, state });
+  else rows.push({ name, value, state });
+  document.getElementById('table').innerHTML = rows
+    .map((r) => `<tr><td>${r.name}</td><td class="${r.state}">${String(r.value).replace(/</g, '&lt;')}</td></tr>`)
+    .join('');
+  document.getElementById('out').value = JSON.stringify(results, null, 1);
+}
+const pass = (name, value = 'works') => report(name, value, 'ok');
+const fail = (name, err) => report(name, 'FAILED: ' + (err && err.message ? err.message : err), 'no');
+const info = (name, value) => report(name, value, 'na');
+
+/* ---- where are we ---- */
+info('opened as', location.protocol + ' (origin ' + location.origin + ')');
+info('browser', navigator.userAgent);
+info('screen', `${innerWidth}x${innerHeight} css px, ratio ${devicePixelRatio}`);
+info('standalone', String(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true));
+
+/* ---- storage that should survive a reopen ---- */
+function countVisits(name, read, write) {
+  try {
+    const n = (Number(read()) || 0) + 1;
+    write(String(n));
+    if (Number(read()) !== n) throw new Error('write did not stick');
+    pass(name, `visit ${n}`);
+    return n;
+  } catch (err) {
+    fail(name, err);
+    return 0;
+  }
+}
+const lsVisits = countVisits('localStorage', () => localStorage.getItem(KEY), (v) => localStorage.setItem(KEY, v));
+countVisits('sessionStorage', () => sessionStorage.getItem(KEY), (v) => sessionStorage.setItem(KEY, v));
+countVisits(
+  'cookie',
+  () => (document.cookie.match(/(?:^|; )oaprobe=(\d+)/) || [])[1],
+  (v) => { document.cookie = `oaprobe=${v}; max-age=31536000; path=/`; },
+);
+document.getElementById('visits').textContent = lsVisits || 'not kept (see results)';
+
+(async () => {
+  try {
+    const db = await new Promise((resolve, reject) => {
+      const open = indexedDB.open(KEY, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('kv');
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+      open.onblocked = () => reject(new Error('blocked'));
+    });
+    const store = (mode) => db.transaction('kv', mode).objectStore('kv');
+    const wait = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+    const n = ((await wait(store('readonly').get('visits'))) || 0) + 1;
+    await wait(store('readwrite').put(n, 'visits'));
+    pass('IndexedDB', `visit ${n}`);
+  } catch (err) {
+    fail('IndexedDB', err);
+  }
+})();
+
+(async () => {
+  try {
+    if (!navigator.storage || !navigator.storage.estimate) throw new Error('not available');
+    const { quota, usage } = await navigator.storage.estimate();
+    const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : 'unknown';
+    info('storage quota', `${Math.round(quota / 1048576)} MB quota, ${usage} bytes used, persisted: ${persisted}`);
+  } catch (err) {
+    info('storage quota', 'not reported: ' + err.message);
+  }
+})();
+
+/* ---- Back button ---- */
+info('Back button', 'not tested yet: tap the button above, then press Back');
+document.getElementById('backBtn').onclick = () => {
+  try {
+    history.pushState({ probe: 1 }, '');
+    history.pushState({ probe: 2 }, '', '#probe');
+    info('Back button', 'entry pushed. Now press the phone\'s Back button once.');
+  } catch (err) {
+    fail('Back button', err);
+  }
+};
+addEventListener('popstate', (e) => {
+  pass('Back button', 'works: Back stayed on this page (state ' + JSON.stringify(e.state) + ')');
+});
+
+/* ---- thinking off the main thread ---- */
+(async () => {
+  try {
+    const url = URL.createObjectURL(new Blob(['onmessage=e=>postMessage(e.data*2)'], { type: 'text/javascript' }));
+    const worker = new Worker(url);
+    const answer = await new Promise((resolve, reject) => {
+      worker.onmessage = (e) => resolve(e.data);
+      worker.onerror = (e) => reject(new Error(e.message || 'worker error'));
+      setTimeout(() => reject(new Error('no answer in 3 s')), 3000);
+      worker.postMessage(21);
+    });
+    worker.terminate();
+    if (answer !== 42) throw new Error('wrong answer ' + answer);
+    pass('Worker from a Blob');
+  } catch (err) {
+    fail('Worker from a Blob', err);
+  }
+})();
+
+/* ---- compression built into the browser ---- */
+(async () => {
+  try {
+    const text = 'offline arcade '.repeat(200);
+    const packed = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+    const unpacked = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    if (unpacked !== text) throw new Error('round trip mismatch');
+    pass('built-in compression', `works: ${text.length} to ${packed.byteLength} bytes`);
+  } catch (err) {
+    fail('built-in compression', err);
+  }
+})();
+
+/* ---- sound and haptics need a tap ---- */
+info('sound', 'not tested yet: tap the button above');
+info('vibration', typeof navigator.vibrate === 'function' ? 'available, not tested yet' : 'not available');
+document.getElementById('soundBtn').onclick = async () => {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    await ac.resume();
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.frequency.value = 660;
+    gain.gain.setValueAtTime(0.15, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.3);
+    osc.connect(gain).connect(ac.destination);
+    osc.start();
+    osc.stop(ac.currentTime + 0.32);
+    pass('sound', 'context state: ' + ac.state + ' (did you hear a beep?)');
+  } catch (err) {
+    fail('sound', err);
+  }
+  try {
+    if (typeof navigator.vibrate !== 'function') throw new Error('not available');
+    pass('vibration', 'vibrate() returned ' + navigator.vibrate([40, 40, 80]) + ' (did it buzz?)');
+  } catch (err) {
+    fail('vibration', err);
+  }
+};
+
+/* ---- things later experiments would need ---- */
+info('QR scanning (BarcodeDetector)', 'BarcodeDetector' in window ? 'available' : 'not available');
+info('camera access', navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'API present (secure pages only)' : 'not available');
+info('WebRTC', 'RTCPeerConnection' in window ? 'available' : 'not available');
+info('service worker', 'serviceWorker' in navigator ? 'API present' : 'not available');
+info('secure context', String(isSecureContext));
+info('screen wake lock', 'wakeLock' in navigator ? 'available' : 'not available');
+info('clipboard', navigator.clipboard && navigator.clipboard.writeText ? 'available' : 'not available');
+
+document.getElementById('selectBtn').onclick = () => {
+  const out = document.getElementById('out');
+  out.focus();
+  out.select();
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(out.value).catch(() => {});
+};
+document.getElementById('resetBtn').onclick = () => {
+  try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch (err) {}
+  try { document.cookie = 'oaprobe=; max-age=0; path=/'; } catch (err) {}
+  try { indexedDB.deleteDatabase(KEY); } catch (err) {}
+  location.reload();
+};
+</script>
+</body>
+</html>
