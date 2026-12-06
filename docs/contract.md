@@ -147,7 +147,7 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 | `time.after(ms, fn)`, `time.every(ms, fn)`, `time.frame(fn)` | Timers and the frame loop. `frame` gets the seconds since the last frame. They stop while the game is paused or the page is hidden, carry on from where they were, and are cleared on unmount. Each returns a function that cancels it. |
 | `onResize(fn)` | Called with `{ width, height }` at once, and when the game's area changes size or the phone rotates. |
 | `onKey(fn)` | Called with each `keydown` while the game is running. Not called while it is paused. |
-| `audio.tone(...)` | Web Audio. For now this is the old core's `tone`, so the Sound switch still works. |
+| `audio.tone(...)` | Web Audio. For now this is the old core's `tone`, so the Sound switch still works. A phone may put sound to sleep while the page is in the background. The shell wakes it on every tap and key inside a game, so a game never has to. |
 | `haptic(pattern)` | Vibration, where the phone allows it. |
 | `fx.confetti()` | Respects reduced motion. |
 | `rules()` | Opens the rules, for a game that places its own Rules button. The game is held while they are open. |
