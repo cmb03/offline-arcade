@@ -33,7 +33,9 @@ The home screen is new. It is drawn by `shell/home.js` from every game's `meta.j
 
 The bridge is deleted when the last game has moved.
 
-`shell/host.js` is where a game built on the app contract runs. It mounts the game, hands it `ctx`, pauses it while the page is hidden, and takes everything back when it leaves. No game in this folder uses it yet. `docs/contract.md` describes it from a game's side.
+`shell/host.js` is where a game built on the app contract runs. It mounts the game, hands it `ctx`, pauses it while the page is hidden, and takes everything back when it leaves. `shell/session.js` moves between a game's menu and the game in play, and `shell/screens.js` draws the menu card, the top bar and the rules from what the game declares. No game in this folder uses them yet. `docs/contract.md` describes all of it from a game's side.
+
+The shell's screens use the card, button and option styles that are still in `core/base.css` and `core/hud.css`, so they look exactly like the old menus. Those styles move into the shell when the old core is deleted.
 
 ## Layout
 
@@ -42,8 +44,9 @@ index.html        the page skeleton: document head, the order of every piece
 fonts/            Bungee and Rubik as .woff2, and the @font-face rules that embed them
 shell/            new code: the home screen (home.js, home.css), the Back
                   button (router.js), the host that runs a game built on the
-                  contract (host.js, time.js), the entry point (main.js) and
-                  the bridge to the old games (legacy.js)
+                  contract (host.js, time.js), the screens around such a game
+                  (session.js, screens.js, shell.css), the entry point
+                  (main.js) and the bridge to the old games (legacy.js)
 core/             old code every game shares: base styles, the in-game
                   furniture (hud.css), settings, sound, effects, the menu
                   helpers, and the window.ARC plug-in hook

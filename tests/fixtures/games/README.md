@@ -4,8 +4,8 @@ Three tiny games built on the app contract. They are not real games and never sh
 
 | Game | What it is for |
 | --- | --- |
-| `turns` | Turn-based. Uses a delayed reply, a repeating timer, keys, a page-wide listener, resize, `save()` and `ctx.saved`. Its stylesheet has a rule that would restyle every button on the page if it were not scoped. |
-| `loop` | Real-time. Runs a frame loop on a canvas and reports `pause()` and `resume()`. |
+| `turns` | Turn-based. Has options (one of them a rule), tips, rules, Undo and a demo. Uses a delayed reply, a repeating timer, keys, a page-wide listener, resize, `save()` and `ctx.saved`. Its stylesheet has a rule that would restyle every button on the page if it were not scoped. |
+| `loop` | Real-time. Runs a frame loop on a canvas and reports `pause()` and `resume()`. It has rules but no options, no Undo and no `save()`. |
 | `faulty` | Throws when its button is pressed. The arcade must close it and carry on. |
 
 They follow the same rules as a real game, and the same lint checks them.
