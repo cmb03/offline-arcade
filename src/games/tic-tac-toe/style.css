@@ -1,23 +1,176 @@
-#ttt{position:fixed;inset:0;z-index:6;background:#241631;overflow-y:auto;touch-action:pan-y}
-.tt-wrap{max-width:560px;min-height:100%;margin:0 auto;padding:12px 14px 24px;display:flex;flex-direction:column;justify-content:center;gap:12px}
-#tmenu{z-index:7}
-.cell{position:relative;border:3px solid #2a1a10;border-radius:16px;background:radial-gradient(circle at 35% 30%,#fff,#e6eff7);padding:0;cursor:pointer;box-shadow:inset 0 -5px 0 #cddbe8;touch-action:manipulation}
-.cell:active{transform:scale(.96)}
-.cell:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
-.cell svg{position:absolute;left:8%;top:8%;width:84%;height:84%;overflow:visible}
-.mk{fill:none;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0}
-.mk.ol{stroke:#2a1a10;stroke-width:21}.x .mk.c{stroke:#1f6fff;stroke-width:12}.o .mk.c{stroke:#ff2d55;stroke-width:12}
-.new .mk{stroke-dashoffset:100;animation:draw .26s ease-out forwards}.new .d2{animation-delay:.13s}
-@keyframes draw{to{stroke-dashoffset:0}}
-.old svg{opacity:.38;animation:wob .9s ease-in-out infinite}
-@keyframes wob{50%{transform:rotate(-7deg) scale(.92)}}
-.poof svg{animation:poof .3s ease-out forwards}
-@keyframes poof{to{transform:scale(1.5) rotate(20deg);opacity:0}}
-.win{background:radial-gradient(circle at 35% 30%,#fffbe0,#ffe37a);animation:pulse .5s ease-in-out 3}
-@keyframes pulse{50%{transform:scale(1.07)}}
-.wl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.wl line{stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
-.wl .ol{stroke:#2a1a10;stroke-width:26}.wl .c{stroke:#ffd23f;stroke-width:15}
-.wl.show line{opacity:1;animation:draw .35s ease-out forwards}
-#tStat{display:inline-block;padding:8px 20px;border-radius:999px;border:3px solid #2a1a10;font:400 clamp(17px,4.8vw,22px)/1.2 Bungee,Impact,system-ui;color:#fff;box-shadow:0 4px 0 #2a1a10;background:#1f6fff}
-@media (prefers-reduced-motion:reduce){.new .mk{animation:none;stroke-dashoffset:0}.old svg,.win{animation:none}}
+/* Tic Tac Toe. The build nests every rule here under the game's own element,
+   which "&" stands for. The score chips, the status line and the hint use
+   the shared look in src/core. */
+& {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.draws {
+  color: #8a6a55;
+}
+/* The orange tray the squares sit in. */
+.tray {
+  width: min(100%, 56vh, 460px);
+  margin: 0 auto;
+  padding: 10px;
+  border: 4px solid #2a1a10;
+  border-radius: 26px;
+  background: linear-gradient(#ff8c2e, #e86300);
+  box-shadow: 0 8px 0 #c24e00, 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+/* A lost round or a draw shakes it. */
+.tray.shake {
+  animation: tic-tac-toe-shake 0.45s;
+}
+@keyframes tic-tac-toe-shake {
+  20%,
+  60% {
+    transform: translateX(-9px);
+  }
+  40%,
+  80% {
+    transform: translateX(9px);
+  }
+}
+.squares {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 5px;
+  aspect-ratio: 1;
+}
+.square {
+  position: relative;
+  padding: 0;
+  border: 3px solid #2a1a10;
+  border-radius: 16px;
+  background: radial-gradient(circle at 35% 30%, #fff, #e6eff7);
+  box-shadow: inset 0 -5px 0 #cddbe8;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.square:active {
+  transform: scale(0.96);
+}
+.square:focus-visible {
+  outline: 4px solid #ffd23f;
+  outline-offset: 2px;
+}
+.square svg {
+  position: absolute;
+  left: 8%;
+  top: 8%;
+  width: 84%;
+  height: 84%;
+  overflow: visible;
+}
+/* A mark is drawn twice: a dark edge, and the player's colour on top. */
+.stroke {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+}
+.stroke.edge {
+  stroke: #2a1a10;
+  stroke-width: 21;
+}
+.by-x .ink {
+  stroke: #1f6fff;
+  stroke-width: 12;
+}
+.by-o .ink {
+  stroke: #ff2d55;
+  stroke-width: 12;
+}
+/* A mark that has just gone down is drawn in, the second stroke of an X after the first. */
+.fresh .stroke {
+  stroke-dashoffset: 100;
+  animation: tic-tac-toe-draw 0.26s ease-out forwards;
+}
+.fresh .second {
+  animation-delay: 0.13s;
+}
+@keyframes tic-tac-toe-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Vanish mode: the mark that goes next fades and wobbles, then pops. */
+.fading svg {
+  opacity: 0.38;
+  animation: tic-tac-toe-wobble 0.9s ease-in-out infinite;
+}
+@keyframes tic-tac-toe-wobble {
+  50% {
+    transform: rotate(-7deg) scale(0.92);
+  }
+}
+.popping svg {
+  animation: tic-tac-toe-pop 0.3s ease-out forwards;
+}
+@keyframes tic-tac-toe-pop {
+  to {
+    transform: scale(1.5) rotate(20deg);
+    opacity: 0;
+  }
+}
+.won {
+  background: radial-gradient(circle at 35% 30%, #fffbe0, #ffe37a);
+  animation: tic-tac-toe-pulse 0.5s ease-in-out 3;
+}
+@keyframes tic-tac-toe-pulse {
+  50% {
+    transform: scale(1.07);
+  }
+}
+/* The line struck through three in a row. */
+.strike {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.strike line {
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+}
+.strike .edge {
+  stroke: #2a1a10;
+  stroke-width: 26;
+}
+.strike .ink {
+  stroke: #ffd23f;
+  stroke-width: 15;
+}
+.strike.drawn line {
+  opacity: 1;
+  animation: tic-tac-toe-draw 0.35s ease-out forwards;
+}
+.status {
+  display: inline-block;
+  padding: 8px 20px;
+  border: 3px solid #2a1a10;
+  border-radius: 999px;
+  background: #1f6fff;
+  box-shadow: 0 4px 0 #2a1a10;
+  font: 400 clamp(17px, 4.8vw, 22px) / 1.2 Bungee, Impact, system-ui;
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fresh .stroke {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .fading svg,
+  .won,
+  .tray.shake {
+    animation: none;
+  }
+}

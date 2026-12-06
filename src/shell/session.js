@@ -101,7 +101,10 @@ export function createSession(parent, kit, settings, show) {
     if (name === 'rules') return openRules();
     if (name === 'option') {
       const [option, value] = detail;
-      return settings.set(option === 'sound' ? 'snd' : `${game.meta.id}.${option}`, option === 'sound' ? 1 - value : value);
+      settings.set(option === 'sound' ? 'snd' : `${game.meta.id}.${option}`, option === 'sound' ? 1 - value : value);
+      // A demo shows what the rules do, so a changed rule starts it again.
+      if (!playing && app.options?.find((o) => o.key === option)?.rule) await run({ opts: { ...values(), humans: 1 }, demo: true });
+      return;
     }
     if (name === 'start') {
       host.forget(game.meta.id);

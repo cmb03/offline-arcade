@@ -85,8 +85,10 @@ for (const game of games.filter((driver) => driver.root)) {
     const atHome = await held(page);
 
     await press(game.tile);
-    await press(game.rules.open);
-    await press(game.rules.close);
+    if (game.rules) {
+      await press(game.rules.open);
+      await press(game.rules.close);
+    }
     await press(game.start[1]);
     await game.solo(page, press, { hasTouch });
     const open = await held(page);

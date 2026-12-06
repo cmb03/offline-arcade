@@ -5,7 +5,7 @@
 - **The lifecycle** (`meta.js`, `mount(ctx)`, the handle a game returns, and `ctx`) settles at the end of step 3, when all 7 games run on it.
 - **The engine API** (`engine.js`) settles at the end of step 5, with the `match` and `think` kits, before any new game is built.
 
-Until then, expect it to change. Each part below says whether it is built. One real game runs on the lifecycle so far: Four in a Row. Three fixture games in `tests/fixtures/games` do too, and the tests run them inside the real shell, through the shell's own menu, top bar and rules.
+Until then, expect it to change. Each part below says whether it is built. Two real games run on the lifecycle so far: Four in a Row and Tic Tac Toe. Three fixture games in `tests/fixtures/games` do too, and the tests run them inside the real shell, through the shell's own menu, top bar and rules.
 
 The arcade is a small operating system. The **shell** owns everything shared. Each **game** is an app that plugs into the shell through this contract and knows nothing about the other games. **Kits** are optional libraries that carry what games have in common.
 
@@ -85,18 +85,18 @@ export default {
 
 **The start notes** are the shell's. Every new game starts on the same two notes; a game does not play them.
 
-- An option marked `rule: true` changes the rules. It is fixed when a game starts and stored with the save. Other options (CPU level, showing mistakes) may change mid-game. A game never watches for that: when one changes behind the menu, the shell starts the game again from its own `save()` with the new options.
+- An option marked `rule: true` changes the rules. It is fixed when a game starts and stored with the save. Other options (CPU level, showing mistakes) may change mid-game. A game never watches for that: when one changes behind the menu, the shell starts the game again from its own `save()` with the new options. When a rule changes and no game is in progress, the shell starts the demo again, so the demo always shows the rules on the card.
 - `undo()` takes back one step. `canUndo()` says whether there is one; the shell asks after every `changed()`.
 - Option values are stored as their position in `values`. New values are added at the end, never inserted, so old saves and challenge codes keep their meaning.
 - Every method on the returned handle is optional.
 - `save()` is synchronous, returns plain JSON, and must be valid at any instant. In practice: change the state first, animate second.
 - The shell can tear a game down without the game's help. One game crashing must not take the arcade with it. An error thrown from `mount` or from any callback given to `ctx` closes that game and returns to the home screen.
 - A game builds its screen inside `ctx.root`, usually with `root.innerHTML`. It may use `document` to create elements and for nothing else.
-- Restart is still the game's own business for now: Four in a Row keeps its running score and starts the next game on a tap, as it always did. That moves to the shell with `end()`.
+- Restart is still the game's own business for now: Four in a Row and Tic Tac Toe keep a running score and start the next game on a tap, as they always did. That moves to the shell with `end()`.
 
 **The stylesheet is scoped by the build.** Every rule is nested under `.g-<id>`, the class of `ctx.root`, so a game cannot restyle the shell or another game. Inside the file, `&` is the root element itself. Animation names are shared by the whole page, so each `@keyframes` name must start with `<id>-`; the build stops if one does not.
 
-Scoping keeps a game's styles in. It does not keep page-wide styles out. Until the old styles are deleted, a game must not use a class name they style (`.board`, `.cell`, `.frame`, `.win` and others); a build test checks every game's stylesheet against them. Five shared names are allowed on purpose, because they are the score chips, status line and hint every game has: `tt-score`, `sc`, `on`, `tt-stat`, `hint`. They become the `hud` kit in step 5.
+Scoping keeps a game's styles in. It does not keep page-wide styles out. Until the old styles are deleted, a game must not use a class name they style (`.card`, `.ov`, `.tip` and others); a build test checks every game's stylesheet against them. Five shared names are allowed on purpose, because they are the score chips, status line and hint every game has: `tt-score`, `sc`, `on`, `tt-stat`, `hint`. They become the `hud` kit in step 5.
 
 ### 3. `engine.js`: the rules (turn-based games)
 
@@ -172,7 +172,7 @@ Three of these are worth spelling out, because the 7 games do them differently t
 
 - **Restart and "what next" belong to the shell.** Today Four in a Row starts a new game when you tap the board, and Chess shows its own game-over card. If games do this themselves there is nowhere for a gauntlet or a match night to say "next game". Games report `end()` and wait.
 - **Back is one path.** The shell adds a history entry when a screen opens and closes screens by going back. The phone's Back button and the on-screen button then do the same thing. Back during a pass-the-phone screen goes to the menu; it never reveals the hidden hand.
-- **Options that change the rules restart the game through the shell.** No more reading a live setting from inside the rules, as Tic Tac Toe (Vanish) and Checkers (Must jump) do now.
+- **Options that change the rules restart the game through the shell.** No more reading a live setting from inside the rules, as Checkers (Must jump) does now. Tic Tac Toe (Vanish) has stopped.
 
 ## Saving
 
@@ -233,7 +233,7 @@ The shell gains, at the same time: named sound cues, haptics, confetti, the pass
 
 | Game | Main work |
 | --- | --- |
-| Tic Tac Toe | Smallest. First onto the contract, to prove the shell. Vanish becomes a `rule` option. |
+| Tic Tac Toe | **Moved.** Vanish is a `rule` option, so switching it no longer throws away a round in progress. The rewritten engine was checked against the old one on 7,443 positions. Still to come in step 5: a seed, and restart through the shell. |
 | Four in a Row | **Moved.** The search takes the position, and the rewritten engine was checked against the old one on 494 positions. Still to come in step 5: a budget in nodes instead of a clock, a seed, and restart through the shell. |
 | Checkers | Must jump becomes a `rule` option, which also fixes the bug where toggling it discards a live game. Multi-jump is the test case for half-finished moves. |
 | Chess | Largest engine. Promotion uses `ui.choose`. Drop the `window.__chess*` hooks; perft imports the engine directly. Fix the captured-pieces tray after a promotion. |

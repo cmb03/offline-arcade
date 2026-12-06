@@ -127,6 +127,18 @@ test('a new game starts on the two start notes, and Resume does not play them ag
 
 // What the menu promises.
 
+test('a rule changed in the menu starts the demo again with that rule', async ({ page, arcade, press }) => {
+  await press(turns.tile);
+  await expect.poll(() => turns.cells(page)).toMatch(/P/);
+  expect(await turns.wild(page)).toBe('0');
+  await press(turns.option('wild', 1));
+  await expect.poll(() => turns.wild(page)).toBe('1');
+  // It is still a demo: it plays by itself and there is nothing to resume.
+  await expect.poll(() => turns.cells(page)).toMatch(/P/);
+  await expect(page.locator(turns.resume)).toBeHidden();
+  expect(await turns.seats(page)).toBe('cpu:Player 1, cpu:Player 2');
+});
+
 test('a demo plays behind the menu, silently, and is never the game to resume', async ({ page, arcade, press }) => {
   const tones = await countTones(page);
   await press(turns.tile);
