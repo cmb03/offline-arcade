@@ -58,8 +58,9 @@ test.describe('Four in a Row', () => {
   test('three in a line is not a win, and the other colour breaks a line', () => {
     expect(play(position(...EMPTY.slice(1), '11.....'), 2, 1)).toBeNull();
     expect(play(position(...EMPTY.slice(1), '112.1..'), 5, 1)).toBeNull();
-    // A line does not wrap round the edge of the board.
-    expect(play(position(...EMPTY.slice(2), '1......', '2...111'), 0, 1)).toBeNull();
+    // A line does not wrap round the edge of the board: three at the right
+    // end of one row and one at the left end of the next are not four.
+    expect(play(position(...EMPTY.slice(3), '....111', '....222', '2...212'), 0, 1)).toBeNull();
   });
 
   for (const [level, name] of [
