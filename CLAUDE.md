@@ -18,12 +18,12 @@ Read `README.md` for the pitch, `Offline Arcade Project Plan.docx` for phases an
 ```
 src/             source, joined by the build. Read src/README.md before editing.
   index.html     page skeleton and the order of every piece
-  shell/         new code: home screen, Back button, entry point, and the bridge to the old games
+  shell/         new code: home screen, Back button, the host that runs a game, and the bridge to the old games
   core/          old shared code: styles, settings, sound, effects, window.ARC
   games/<id>/    meta.js, icon.svg (new); style.css, markup.html, engine.js, game.js (old)
   fonts/         Bungee and Rubik (.woff2) and their @font-face rules
-build/           build.mjs, size-report.mjs, release.mjs, pin.mjs, budgets.mjs
-tests/           Playwright specs, one driver per game, shared helpers, a fixture arcade
+build/           build.mjs, size-report.mjs, release.mjs, pin.mjs, lint.mjs, budgets.mjs
+tests/           Playwright specs, one driver per game, shared helpers, a fixture arcade, fixture games
 tools/           phone-probe.html for real-device checks
 dist/            build output. Git-ignored.
 docs/            size report, contract draft, font licences, screenshots
@@ -33,6 +33,8 @@ offline-arcade.html   the released file the README links to. Changes only at a r
 The games are still **fragments of the original file, not modules**. Three games and the core share one script scope. `src/README.md` lists what is still tangled. Do not assume a game folder is self-contained until step 3 is done.
 
 The home screen is new code. It is drawn from each game's `meta.js` and opens the old games through one bridge file, `src/shell/legacy.js`. That is the only new file allowed to touch `window.ARC` or name an old game's elements. `src/shell/router.js` makes the phone's Back button step back inside the arcade.
+
+`src/shell/host.js` runs a game built on the app contract: it mounts it, hands it `ctx`, pauses it, and clears up after it. No real game uses it yet. Three fixture games in `tests/fixtures/games` do. `docs/contract.md` says which parts of the contract are built.
 
 ## Hard constraints
 
@@ -55,6 +57,7 @@ npm test           # build, then run every check against the fresh build
 npm run size       # print where the bytes go (add -- --write to save docs/size-report.md)
 npm run release    # copy the build to offline-arcade.html and refresh the size report
 npm run pin        # list legacy fragments that differ from the pinned list (add -- --write to re-pin)
+npm run lint       # check that games built on the contract go through ctx for timers, listeners and storage
 npx playwright test tests/smoke.spec.js --project=phone   # one spec, one input style
 ARCADE_FILE=path/to/other.html npx playwright test         # test some other file
 ```
@@ -69,7 +72,7 @@ Until step 3 is finished, the old files in `src/` are pinned by hash in `tests/l
 
 - `{{> path}}` inserts a text file without its final newline. Legacy fragments come in this way, untouched.
 - `{{base64 path}}` inserts a binary file as base64.
-- `{{bundle path}}` bundles an ES module and everything it imports into one minified script, with esbuild. The shell comes in this way. Inside a bundle, a `.css` file is a minified string and an `.svg` or `.html` file is plain text.
+- `{{bundle path}}` bundles an ES module and everything it imports into one minified script, with esbuild. The shell comes in this way. Inside a bundle, a `.css` file is a minified string and an `.svg` or `.html` file is plain text. A stylesheet in a game's folder is also scoped: every rule is nested under `.g-<id>`, and each `@keyframes` name must start with `<id>-`.
 
 The same source always gives the same bytes. Every text fragment in `src/` must end with a newline. Every file in `src/` must be used exactly once, as text or in a bundle.
 
@@ -83,15 +86,18 @@ The build refuses a bundle that contains `<!--`, `<script`, `</script` or an unr
 
 Everything runs in Chromium against a fresh build opened from `file://`, in two projects: `phone` (390 by 844, touch, taps) and `desktop` (mouse, clicks). A third project, `build`, checks the build script and needs no browser.
 
+The setup also builds a **test arcade**, `dist/test-arcade.html`: the real arcade plus the fixture games in `tests/fixtures/games`. The lifecycle tests open the fixture games from its home screen, so the real shell is what they test.
+
 | File | What it proves |
 | --- | --- |
 | `tests/smoke.spec.js` | Each game opens from home, plays one player (move, CPU reply, undo), resumes from its menu, plays two players, and returns home with no console errors. |
 | `tests/back.spec.js` | For every game, Back steps from play to the menu and then home, the on-screen buttons leave no stray history entries, and the game still works when the browser refuses history calls. Back closes the rules. A reload opens at home. Forward does not reopen a game. Back never shows a Dominoes hand. |
 | `tests/home.spec.js` | Each category chip and the 2-player filter show the right games, filters combine, an empty result offers a way back, a filter survives a visit to a game, and nothing draws behind the home screen. |
+| `tests/lifecycle.spec.js` | A game opened and closed leaves no timer, listener, frame request, observer, element or stylesheet behind. It comes back as it was left. Timers and frames stop while the page is hidden. Keys reach it only while it runs. Its styles stay inside it. A game that throws is closed and the arcade carries on. |
 | `tests/offline.spec.js` | Zero requests with the network off, fonts load from the file, and a static scan finds no URL or network API. |
 | `tests/rules.spec.js` | Chess move generation matches published perft counts on five positions. Every generated Sudoku has exactly one solution, judged by an independent solver. |
 | `tests/persist.spec.js` | Settings and a Sudoku in progress survive a reload. The arcade still runs when storage throws. |
-| `tests/build.spec.js` | Legacy fragments match their pinned hashes, the build is repeatable, no trademarked game name is in it, every file in `src/` is used exactly once, sizes are inside their budgets, an unsafe bundle is refused, an old game gets no `load()`, and bundled styles are minified. |
+| `tests/build.spec.js` | Legacy fragments match their pinned hashes, the build is repeatable, no trademarked game name is in it, every file in `src/` is used exactly once, sizes are inside their budgets, an unsafe bundle is refused, an old game gets no `load()`, bundled styles are minified, a game's styles are scoped, and games pass the contract lint. |
 | `tests/packaging.spec.js` | Opening the arcade runs no game. A game's code runs when it is first opened, once. Checked on the fixture arcade with a canary, and the canary is shown to notice a game imported up front. |
 
 Conventions:

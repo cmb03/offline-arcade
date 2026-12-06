@@ -1,6 +1,11 @@
 # The app contract (draft)
 
-**Status: draft for CB to mark up. Nothing here is built yet.** It becomes binding only after the four most different games (Air Hockey, Chess, Dominoes, Sudoku) have been moved onto it and the phone probe results are in. Until then, expect it to change.
+**Status: draft, partly built.** CB approved the step 3 plan on 6 December 2026. The contract settles in two parts:
+
+- **The lifecycle** (`meta.js`, `mount(ctx)`, the handle a game returns, and `ctx`) settles at the end of step 3, when all 7 games run on it.
+- **The engine API** (`engine.js`) settles at the end of step 5, with the `match` and `think` kits, before any new game is built.
+
+Until then, expect it to change. Each part below says whether it is built. No real game uses the lifecycle yet. Three fixture games in `tests/fixtures/games` do, and the tests run them inside the real shell.
 
 The arcade is a small operating system. The **shell** owns everything shared. Each **game** is an app that plugs into the shell through this contract and knows nothing about the other games. **Kits** are optional libraries that carry what games have in common.
 
@@ -30,19 +35,25 @@ export default {
   seats: 2,                 // players in the game, human or not
   humans: [1, 2],           // how many of them may be people; drives the 2-player filter
   kind: 'turn',             // 'turn' | 'realtime' | 'solo': decides pause and autosave behaviour
-  seeded: false,            // true = the same seed always gives the same game, so it can be a daily
-  icon: '<svg ...>'         // home tile
+  icon: '<svg ...>'         // home tile; usually `import icon from './icon.svg'`
 }
 ```
 
-Hearts would be `seats: 4, humans: [1]`. Sudoku would be `seats: 1, humans: [1], kind: 'solo', seeded: true`.
+Hearts would be `seats: 4, humans: [1]`. Sudoku is `seats: 1, humans: [1], kind: 'solo'`.
+
+**Built.** All 7 games have a `meta.js` and the home screen is drawn from them. `seeded: true` (the same seed always gives the same game, so it can be a daily) joins in step 5, when seeds exist.
 
 ### 2. `index.js`: the game itself
 
 Loaded only when the game is opened. It must have no top-level side effects and no module-level mutable state, so that leaving a game leaves nothing behind.
 
+**Built:** `css`, `mount(ctx)` and, on the handle, `save`, `pause`, `resume` and `unmount`. The rest is planned.
+
 ```js
+import css from './style.css';
+
 export default {
+  css,                       // the game's stylesheet, added on mount and removed on unmount
   options: [                 // the shell draws the menu card from this
     { key: 'level',  label: 'CPU level', values: ['Easy', 'Medium', 'Hard'], def: 1, show: '1p' },
     { key: 'vanish', label: 'Vanish',    values: ['Off', 'On'],              def: 0, rule: true }
@@ -62,7 +73,10 @@ export default {
 - Option values are stored as their position in `values`. New values are added at the end, never inserted, so old saves and challenge codes keep their meaning.
 - Every method on the returned handle is optional.
 - `save()` is synchronous, returns plain JSON, and must be valid at any instant. In practice: change the state first, animate second.
-- The shell can tear a game down without the game's help. One game crashing must not take the arcade with it.
+- The shell can tear a game down without the game's help. One game crashing must not take the arcade with it. An error thrown from `mount` or from any callback given to `ctx` closes that game and returns to the home screen.
+- A game builds its screen inside `ctx.root`, usually with `root.innerHTML`. It may use `document` to create elements and for nothing else.
+
+**The stylesheet is scoped by the build.** Every rule is nested under `.g-<id>`, the class of `ctx.root`, so a game cannot restyle the shell or another game. Inside the file, `&` is the root element itself. Animation names are shared by the whole page, so each `@keyframes` name must start with `<id>-`; the build stops if one does not.
 
 ### 3. `engine.js`: the rules (turn-based games)
 
@@ -95,25 +109,36 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 
 ### 4. `ctx`: what the shell gives a game
 
+**Built.** These exist in `src/shell/host.js` and the lifecycle tests hold them true.
+
 | Member | Purpose |
 | --- | --- |
-| `root` | The game's host element. Its CSS is added on mount and removed on unmount. The build prefixes every selector, so a game cannot restyle the shell or another game. |
-| `opts` | `{ seats: [{ kind, name, color, level }], first, seed, fixed, demo, session, ...option values }`. Seat names and colours come from here. A game never hardcodes "You" or "CPU". |
-| `opts.demo` | True for the muted game that plays behind the menu. The shell ignores input, sound and results from a demo. A game with nothing worth watching may simply show its start position. |
-| `saved` | The payload from an earlier `save()`, or null. |
-| `signal` | An AbortSignal that fires on unmount. Every event listener is registered with it. |
-| `time.after(ms, fn)`, `time.every(ms, fn)`, `time.frame(fn)` | Timers and the frame loop. They pause while the game is paused or the page is hidden, and are cleared on unmount. |
-| `clock` | Elapsed play time. The shell owns it, pauses it with the game and stores it with the save. |
-| `onResize(fn)` | Called when the game's area changes size or the phone rotates. |
-| `onBack(fn)` | Lets a game close its own dialog when the player presses Back. Return true if it handled it. |
-| `requestMenu()` | For a full-bleed game's own pause button. |
-| `audio.tone(...)`, `audio.cue(name)` | Web Audio. Named cues (`start`, `win`, `lose`) are the same in every game. |
+| `root` | The game's element. It and the game's stylesheet are added on mount and removed on unmount. |
+| `opts` | The options the game was started with. Empty until the shell draws menus. |
+| `saved` | The payload from an earlier `save()`, or null. Kept in memory for now; step 4 makes it last. |
+| `signal` | An AbortSignal that fires on unmount. |
+| `on(target, type, fn, options)` | `addEventListener` that is removed on unmount. A game never calls `addEventListener` itself. |
+| `time.after(ms, fn)`, `time.every(ms, fn)`, `time.frame(fn)` | Timers and the frame loop. `frame` gets the seconds since the last frame. They stop while the game is paused or the page is hidden, carry on from where they were, and are cleared on unmount. Each returns a function that cancels it. |
+| `onResize(fn)` | Called with `{ width, height }` at once, and when the game's area changes size or the phone rotates. |
+| `onKey(fn)` | Called with each `keydown` while the game is running. Not called while it is paused. |
+| `audio.tone(...)` | Web Audio. For now this is the old core's `tone`, so the Sound switch still works. |
 | `haptic(pattern)` | Vibration, where the phone allows it. |
 | `fx.confetti()` | Respects reduced motion. |
-| `ui.pass(name)` | Covers the screen and asks for the phone to be passed. Resolves when the next player is ready. |
-| `ui.choose(items)` | A shared picker: promotion piece, which end of the domino line. |
-| `changed()` | "The state moved." The shell autosaves through `save()` and refreshes Undo through `canUndo()`. |
-| `end({ won, placing, score, assisted })` | "The game is over." The shell records it, shows the result card and decides what happens next. |
+| `changed()` | "The state moved." The shell takes a snapshot through `save()`. |
+
+**Planned.** Each arrives with the first game that needs it.
+
+| Member | Purpose | Arrives with |
+| --- | --- | --- |
+| `opts` in full | `{ seats: [{ kind, name, color, level }], first, seed, fixed, demo, session, ...option values }`. Seat names and colours come from here. A game never hardcodes "You" or "CPU". | Shell menus |
+| `opts.demo` | True for the muted game that plays behind the menu. The shell ignores input, sound and results from a demo. A game with nothing worth watching may simply show its start position. | Shell menus |
+| `clock` | Elapsed play time. The shell owns it, pauses it with the game and stores it with the save. | Sudoku |
+| `onBack(fn)` | Lets a game close its own dialog when the player presses Back. Return true if it handled it. | Shell menus |
+| `requestMenu()` | For a full-bleed game's own pause button. | Air Hockey |
+| `audio.cue(name)` | Named cues (`start`, `win`, `lose`) that are the same in every game. | Step 5 |
+| `ui.pass(name)` | Covers the screen and asks for the phone to be passed. Resolves when the next player is ready. | Dominoes |
+| `ui.choose(items)` | A shared picker: promotion piece, which end of the domino line. | Chess |
+| `end({ won, placing, score, assisted })` | "The game is over." The shell records it, shows the result card and decides what happens next. | The arcade-wide features design |
 
 `end()` may be called again if a player undoes a finished game and finishes it differently. The shell keeps one record per game played, not one per call.
 
@@ -143,15 +168,15 @@ Whether to store a snapshot or a move list is each game's choice. Move lists are
 
 A document does not hold a contract. These do:
 
-1. **A lint for `src/games/**`.** No `window`, `document`, `setTimeout`, `setInterval`, `requestAnimationFrame`, `localStorage`, `fetch`, `XMLHttpRequest`, `WebSocket`, `ResizeObserver`, and no import from outside the game's own folder or `src/kits`. `Math.random` is allowed for looks (particles) and banned in `engine.js`.
+1. **A lint for `src/games/**`** (`npm run lint`, built). No `setTimeout`, `setInterval`, `requestAnimationFrame`, `addEventListener`, `ResizeObserver` or other observers, `localStorage` or other storage, `fetch` or other network calls, `Worker`, `window` or `globalThis`, no `let` at the top of a file, and no import from outside the game's own folder or `src/kits`. `document` is allowed, for creating elements. Still to come: `Math.random` banned in `engine.js`, when seeds arrive in step 5.
 2. **One generic test for every game in the registry**, with no per-game code:
-   - mount, play scripted moves, unmount, then assert zero timers, listeners, frame callbacks, workers and DOM nodes left behind;
+   - mount, play scripted moves, unmount, then assert zero timers, listeners, frame callbacks, observers, workers, elements and stylesheets left behind (built for the fixture games in `tests/lifecycle.spec.js`; each real game joins as it moves);
    - the same seed and the same moves give the same state;
    - save, unmount, mount from the save gives the same payload;
    - random legal moves through `apply` never throw and always reach a result.
-3. **A canary test** that the home screen has run no game code.
+3. **A canary test** that the home screen has run no game code (built for a fixture arcade in `tests/packaging.spec.js`; checked on the real file when the first real game moves).
 4. **An engine isolation test**: each engine function's text is evaluated in an empty context, so a hidden outside reference fails in CI and not on a phone.
-5. **Size budgets** per game, per kit and for the shell, with the change posted to each pull request.
+5. **Size budgets** per game and for the shell (built, in `build/budgets.mjs`), with the change posted to each pull request. A line for kits joins in step 5.
 
 ## Kits
 
@@ -179,7 +204,7 @@ The shell gains, at the same time: named sound cues, haptics, confetti, the pass
 ## How games get into the one file
 
 - The build bundles the shell and every `meta.js` into the script that runs at startup.
-- Each game's `index.js` is pulled in through a dynamic `import()`. With code splitting turned off, the bundler (esbuild, a dev-only tool) is expected to wrap each game so that it runs only when first opened. **This is not yet verified.** The canary test proves it or disproves it in the first build.
+- Each game's `index.js` is pulled in through a dynamic `import()`. With code splitting turned off, the bundler (esbuild, a dev-only tool) wraps each game so that it runs only when first opened. **Verified** on a fixture arcade by `tests/packaging.spec.js`.
 - `load()` returns a Promise, so the packing can change later without touching a game. If startup slows as the library grows, games can move into inert text blocks that are evaluated on open. That is also the natural home for the Word Guess dictionary.
 
 ## What moving the 7 games will involve
@@ -196,8 +221,8 @@ The shell gains, at the same time: named sound cues, haptics, confetti, the pass
 
 ## Open questions for CB
 
-1. **The home backdrop.** Air Hockey's demo plays behind the home screen today. That conflicts with "opening the arcade must not run or build any game". Recommendation: a drawn CSS backdrop on home, live demos behind each game's own menu.
+1. **The home backdrop.** Settled: a drawn CSS backdrop on home, live demos behind each game's own menu.
 2. **Budget ledger.** Kits and the 30 home icons fit no existing line. Recommendation: five lines (fonts, shell, kits, per game, total), per-game ceiling unchanged at 30 KB. To finish under 1 MB the 29 ordinary games must average about 25 KB including their share of kits.
-3. **Minify the output and format the source?** Recommendation: yes to both. The source is hand-compacted today and hard to read.
+3. **Minify the output and format the source?** Settled: yes to both, for new code. The old fragments stay as they are until each game moves.
 4. **Names.** "Light Cycles" and "2048" are not generic names. Suggestions: "Light Trails" and "Number Merge".
 5. **Sound and settings.** Today each game's menu has its own Sound switch that secretly controls all games. Recommendation: one arcade-wide settings screen.

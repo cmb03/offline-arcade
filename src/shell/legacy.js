@@ -50,3 +50,19 @@ export function backLegacy() {
   const overlay = Object.keys(game.close).find(open);
   el(overlay ? game.close[overlay] : screen === game.menu ? game.home : game.toMenu).click();
 }
+
+/**
+ * Tells the old code that a new game has the screen, or that it has left.
+ * While one does, the old loop idles and old screens stay hidden.
+ */
+export function shellHasScreen(yes) {
+  window.ARC.setScene(yes ? 'shell' : 'home');
+  if (yes) window.ARC.ac(); // wake the sound; this runs inside the player's tap
+}
+
+/** Sound, vibration and confetti still come from the old core. The settings switch that mutes them lives there. */
+export const legacyKit = {
+  audio: { tone: (...args) => window.ARC.tone(...args) },
+  haptic: (pattern) => window.ARC.buzz(pattern),
+  fx: { confetti: () => window.ARC.confetti() },
+};

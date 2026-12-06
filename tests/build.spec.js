@@ -5,10 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { test, expect } from '@playwright/test';
-import { build, discoverGames, GLUE } from '../build/build.mjs';
+import { build, discoverGames, scopeCss, GLUE } from '../build/build.mjs';
 import { groupSizes } from '../build/size-report.mjs';
 import { BUDGET } from '../build/budgets.mjs';
 import { fragmentHashes, pinned } from '../build/pin.mjs';
+import { contractFiles, lintFiles, lintText } from '../build/lint.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = path.join(root, 'tests', 'fixtures', 'arcade');
@@ -133,4 +134,50 @@ test('a bundled stylesheet is minified, and an icon arrives as text', async () =
   });
   expect(world.got.css).toBe('.tile{color:red;margin:0}');
   expect(world.got.icon).toBe('<svg viewBox="0 0 8 8"><rect width="8" height="8"/></svg>');
+});
+
+test("a game's stylesheet is scoped to the game", async () => {
+  // Every rule is nested under the class of the element the game is mounted
+  // in, so a game cannot restyle the shell or another game.
+  const world = await runTemp({
+    'main.js': "import css from './games/dots/look.css';\nglobalThis.css = css;",
+    'games/dots/look.css': 'button { color: red }\n& { display: grid }\n@media (min-width: 9px) { .a, .b:hover { margin: 0 } }\n@keyframes dots-pop { from { opacity: 0 } }',
+  });
+  expect(world.css).toBe('.g-dots{display:grid}.g-dots button{color:red}@media(min-width:9px){.g-dots .a,.g-dots .b:hover{margin:0}}@keyframes dots-pop{0%{opacity:0}}');
+
+  // Animation names are shared by the whole page, so each must carry the game's id.
+  expect(() => scopeCss('@keyframes pop { from { opacity: 0 } }', 'dots')).toThrow(/must be named "dots-pop"/);
+});
+
+test('extra game folders join the arcade, and two games cannot share an id', async () => {
+  const fixtures = path.join(root, 'tests', 'fixtures', 'games');
+  const { parts } = await build({ extraGames: [fixtures] });
+  expect([...parts.keys()].filter((file) => file.endsWith('/meta.js') && file.includes('fixtures')).sort()).toEqual(
+    ['faulty', 'loop', 'turns'].map((id) => `../tests/fixtures/games/${id}/meta.js`),
+  );
+  await expect(build({ extraGames: [fixtures, fixtures] })).rejects.toThrow(/two games are called faulty/);
+});
+
+test('games keep to the contract: timers, listeners, storage and the network go through the shell', async () => {
+  // The shipped games, and the fixture games the lifecycle tests use.
+  expect(lintFiles(await contractFiles(), path.join(root, 'src'))).toEqual([]);
+  const fixtures = path.join(root, 'tests', 'fixtures', 'games');
+  const scripts = fs.readdirSync(fixtures, { recursive: true }).filter((file) => file.endsWith('.js')).map((file) => path.join(fixtures, file));
+  expect(scripts.length).toBeGreaterThan(5);
+  expect(lintFiles(scripts, root)).toEqual([]);
+
+  // The lint does notice each kind of break, and is not fooled by a comment.
+  const found = (code) => lintText(code).map((problem) => problem.found);
+  expect(found('const id = setTimeout(tick, 100);')).toEqual(['setTimeout']);
+  expect(found('requestAnimationFrame(draw);')).toEqual(['requestAnimationFrame']);
+  expect(found("el.addEventListener('click', go);")).toEqual(['addEventListener']);
+  expect(found('new ResizeObserver(fit).observe(el);')).toEqual(['ResizeObserver']);
+  expect(found("localStorage.setItem('k', 'v');")).toEqual(['localStorage']);
+  expect(found("fetch('scores.json');")).toEqual(['fetch']);
+  expect(found('window.score = 3;')).toEqual(['window']);
+  expect(found('new Worker(url);')).toEqual(['Worker']);
+  expect(found('let score = 0;\nexport default {};')).toEqual(['let']);
+  expect(found("import { tone } from '../../shell/legacy.js';")).toEqual(['../../shell/legacy.js']);
+  expect(found("import other from '../chess/engine.js';")).toEqual(['../chess/engine.js']);
+  expect(found("import css from './style.css';\nimport { grid } from '../../kits/grid.js';\n// setTimeout is not used here\n/* nor is\n   window */\nexport default { mount(ctx) { let n = 0; ctx.time.after(9, () => n++); } };")).toEqual([]);
 });
