@@ -15,7 +15,6 @@ const OLD = {
   checkers: { menu: 'ckmenu', home: 'ckHome', toMenu: 'ckMenuBtn', close: { ckrules: 'ckRulesOk', ckover: 'ckoMenu' } },
   chess: { menu: 'chmenu', home: 'chHome', toMenu: 'chMenuBtn', close: { chrules: 'chRulesOk', chpromo: 'chPromoX', chover: 'choMenu' } },
   dominoes: { menu: 'dmenu', home: 'dHome', toMenu: 'dMenuBtn', close: { dhelp: 'dHelpOk' } },
-  sudoku: { menu: 'sdmenu', home: 'sdHome', toMenu: 'sdMenuBtn', close: { sdrules: 'sdRulesOk', sdover: 'sdoMenu' } },
 };
 
 const el = (id) => document.getElementById(id);
@@ -69,14 +68,52 @@ export const legacyKit = {
 // has moved onto the contract keeps its setting under the old name, so
 // nobody's CPU level resets. When the shell gets its own storage, in step 4,
 // this table says where to find what people saved with an earlier file.
-const OLD_KEYS = { 'four-in-a-row.level': 'c4l', 'tic-tac-toe.level': 'tl', 'tic-tac-toe.vanish': 'tv' };
+const OLD_KEYS = {
+  'four-in-a-row.level': 'c4l',
+  'tic-tac-toe.level': 'tl',
+  'tic-tac-toe.vanish': 'tv',
+  'sudoku.level': 'sdl',
+  'sudoku.mistakes': 'sdm',
+  'sudoku:best': 'sdBest',
+};
 const stored = (key) => OLD_KEYS[key] ?? key;
+// Switches the released file stored the other way up: 1 for the first choice, 0 for the second.
+const FLIPPED = ['sudoku.mistakes'];
+const flip = (key, value) => (FLIPPED.includes(key) ? 1 - value : value);
+
+// A game in progress that the released file kept over a reload: only
+// Sudoku's. It stays where that file put it and in that file's shape, so a
+// puzzle begun in either file can be finished in the other.
+const OLD_SAVES = {
+  sudoku: {
+    name: 'sdSave',
+    write: ({ opts, clock, payload: p }) => ({ p: p.given, sol: p.solution, v: p.values, n: p.notes, lvl: opts.level, el: clock, err: p.mistakes, hints: p.hints }),
+    read: (old) =>
+      old.p && old.sol && old.v
+        ? { opts: { level: old.lvl || 0, humans: 1 }, clock: old.el || 0, payload: { given: old.p, solution: old.sol, values: old.v, notes: old.n, mistakes: old.err || 0, hints: old.hints || 0 } }
+        : undefined,
+  },
+};
 
 /** Settings still live in the old core's settings object, so there is one owner and one saved record. */
 export const legacySettings = {
-  get: (key, fallback) => window.ARC.S[stored(key)] ?? fallback,
+  get(key, fallback) {
+    const value = window.ARC.S[stored(key)];
+    return value == null ? fallback : flip(key, value);
+  },
   set(key, value) {
-    window.ARC.S[stored(key)] = value;
+    window.ARC.S[stored(key)] = flip(key, value);
+    window.ARC.save();
+  },
+  /** A game's save from an earlier visit, as { opts, payload, clock }, or undefined. */
+  readSave(id) {
+    const old = window.ARC.S[OLD_SAVES[id]?.name];
+    return old ? OLD_SAVES[id].read(old) : undefined;
+  },
+  /** Keeps a game's save for a later visit, or clears it when `saved` is null. Only the games in OLD_SAVES are kept. */
+  writeSave(id, saved) {
+    if (!OLD_SAVES[id]) return;
+    window.ARC.S[OLD_SAVES[id].name] = saved ? OLD_SAVES[id].write(saved) : null;
     window.ARC.save();
   },
 };

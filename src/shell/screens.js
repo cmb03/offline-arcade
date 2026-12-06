@@ -1,5 +1,5 @@
-// The screens the shell draws around every game: the menu card, the top bar
-// and the rules. A game describes them (options, tips, rules); it does not
+// The screens the shell draws around every game: the menu card, the top bar,
+// the rules and the result card. A game describes them (options, tips, rules); it does not
 // build them. They use the shared look in src/core until the old core goes.
 
 const UNDO =
@@ -29,9 +29,10 @@ const row = (key, label, choices, picked, wide) => `
  * `app` is the game's index.js, `values` its option values by key, `sound`
  * 0 for on and 1 for off, `live` true when there is a game to resume.
  * act(name, detail): 'home', 'resume', 'rules', 'start' with the number of
- * people, 'option' with [key, position].
+ * people, 'option' with [key, position]. A tip may be a function of
+ * `read(key, fallback)`, which reads what the game has stored: a best time, say.
  */
-export function menuCard({ meta, app, values, sound, live }, act) {
+export function menuCard({ meta, app, values, sound, live, read }, act) {
   const noun = app.noun ?? 'game';
   const start = meta.humans.includes(2)
     ? `<div class="btns"><button class="btn b1" data-act="start" data-n="1">1 Player</button><button class="btn b2" data-act="start" data-n="2">2 Players</button></div>`
@@ -45,7 +46,7 @@ export function menuCard({ meta, app, values, sound, live }, act) {
       ${start}
       ${(app.options ?? []).map((option) => row(option.key, option.label, option.values, values[option.key], option.wide)).join('')}
       ${row('sound', 'Sound', ['On', 'Off'], sound)}
-      ${(app.tips ?? []).map((tip) => `<p class="tip">${tip}</p>`).join('')}
+      ${(app.tips ?? []).map((tip) => `<p class="tip">${typeof tip === 'function' ? tip(read) : tip}</p>`).join('')}
       ${app.rules ? '<button class="btn bw wide" data-act="rules">How to play</button>' : ''}
     </div></div>`);
   wire(card, (name, button) => {
@@ -93,6 +94,23 @@ export function rulesCard(app, act) {
       <ol>${app.rules.map((rule) => `<li>${rule}</li>`).join('')}</ol>
       ${app.rulesTip ? `<p class="tip">${app.rulesTip}</p>` : ''}
       <button class="btn wide" data-act="ok">Got it</button>
+    </div></div>`);
+  wire(card, act);
+  return card;
+}
+
+/**
+ * The card shown when a game is over. `result` is what the game gave
+ * ctx.end(): a title, a line of text and a closing note.
+ * act(name): 'start' for another game, or 'menu'.
+ */
+export function resultCard(app, { title, text = '', note = '' }, act) {
+  const card = el(`
+    <div class="ov app-result"><div class="card">
+      <h2>${title}</h2>
+      <p class="sub">${text}</p>
+      <p class="app-note">${note}</p>
+      <div class="stack"><button class="btn" data-act="start">New ${app.noun ?? 'game'}</button><button class="btn bw" data-act="menu">Menu</button></div>
     </div></div>`);
   wire(card, act);
   return card;

@@ -29,9 +29,5 @@
   "games/dominoes/game.js": "bf41de7b22da1246e3de8c208d2deebe0e4ba008e6a4dbe20922459a121ed7b7",
   "games/dominoes/markup.html": "77eee18a3c3b45369208b577b825b0492680fd2877e1583deac13375b0a3917f",
   "games/dominoes/style.css": "ca3efc6a997db6ac14bf20ecabbb1bcfd545af561a37bac968414aaa789b31b5",
-  "games/sudoku/engine.js": "9064a5c3b5ed161be798c73620b1ed199446181d9cd99d72a4175d3c8373ffc2",
-  "games/sudoku/game.js": "ef5be9c21debdda6bbb64ef904f68416a3d9d5ba26491bb2e4aae9c4325729e4",
-  "games/sudoku/markup.html": "ddedc0cb13a0f40ccdd08d30b756c802b73ae5c064aa301e62ed0f3fb50dc6b7",
-  "games/sudoku/style.css": "3bb5176d6a6662ed5f39b8a0790a42d5a2636ccaa0855cc704d9120b0be3ee64",
-  "index.html": "8b9bd3eecd05d99dda5abe3bab3c56de2aaf3be5af921c3431860628f10a9c31"
+  "index.html": "654667c36d44036f953d3d4ef7e6335a2968351721541a40839445f382017a12"
 }

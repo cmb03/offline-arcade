@@ -7,11 +7,12 @@
 // The game's own code is in the host. This file decides what the host runs
 // and which of the shell's screens is on top.
 import { createHost } from './host.js';
-import { menuCard, rulesCard, topBar } from './screens.js';
+import { menuCard, resultCard, rulesCard, topBar } from './screens.js';
 
 /**
  * `kit` is what the shell lends a game (sound, vibration, effects).
- * `settings` has get(key, fallback) and set(key, value).
+ * `settings` has get(key, fallback) and set(key, value), and readSave(id)
+ * and writeSave(id, saved) for the saves that outlast the page.
  * `show(depth)` tells the rest of the shell how deep the player is:
  * 0 home, 1 a menu, 2 in play.
  */
@@ -21,8 +22,10 @@ export function createSession(parent, kit, settings, show) {
   let state = 'menu';
   let playing = false; // the host holds a real game, not a demo
   let opts = null; // what that game was started with
+  let over = false; // the game said it has ended
   let menu = null;
   let rules = null;
+  let result = null;
   let bar = null;
 
   const key = (option) => `${game.meta.id}.${option.key}`;
@@ -51,7 +54,8 @@ export function createSession(parent, kit, settings, show) {
   const clear = () => {
     menu?.remove();
     rules?.remove();
-    menu = rules = null;
+    result?.remove();
+    menu = rules = result = null;
   };
 
   const leave = () => {
@@ -65,8 +69,15 @@ export function createSession(parent, kit, settings, show) {
   const host = createHost(parent, kit, {
     changed: () => bar?.undo(host.canUndo()),
     rules: () => openRules(),
+    end: (what) => {
+      over = true;
+      result?.remove();
+      // "New game" starts one with the same number of people.
+      result = resultCard(app, what, (name) => (name === 'menu' ? toMenu() : act('start', opts.humans)));
+      parent.append(result);
+    },
     gone: leave,
-  });
+  }, settings);
 
   const openRules = () => {
     if (rules) return;
@@ -84,6 +95,7 @@ export function createSession(parent, kit, settings, show) {
   const run = async (how) => {
     bar = topBar({ meta: game.meta, app }, (name) => (name === 'menu' ? toMenu() : name === 'undo' ? host.undo() : openRules()));
     playing = !how.demo;
+    over = false;
     opts = how.opts;
     await host.mount(game, { ...how, seats: seats(how.opts.humans, how.demo), bar: bar.el });
     bar.undo(host.canUndo());
@@ -109,6 +121,8 @@ export function createSession(parent, kit, settings, show) {
     if (name === 'start') {
       host.forget(game.meta.id);
       await run({ opts: { ...values(), humans: detail } });
+      // Kept from the start, so a game closed before its first move is still there.
+      host.snap();
       // Every game starts on the same two notes.
       kit.audio.tone(440, 0.1, 'square', 0.08);
       kit.audio.tone(880, 0.15, 'square', 0.08, 0, 0.1);
@@ -117,7 +131,7 @@ export function createSession(parent, kit, settings, show) {
       // again from its own save, so it need not watch for changes. A game
       // that cannot save carries on as it was.
       const saved = host.snap();
-      if (saved) await run({ opts: carried(opts), saved: saved.payload });
+      if (saved) await run({ opts: carried(opts), saved: saved.payload, clock: saved.clock });
     }
     toPlay();
   };
@@ -125,16 +139,19 @@ export function createSession(parent, kit, settings, show) {
   const toMenu = async () => {
     state = 'menu';
     show(1);
-    if (playing) {
+    if (playing && !over) {
+      // Saved here too, so the time on the clock is kept if the page is closed from the menu.
+      host.snap();
       host.hold('menu');
     } else {
       // Behind the menu: the game the player left earlier, or a demo.
       const saved = host.saved(game.meta.id);
-      if (saved) await run({ opts: carried(saved.opts), saved: saved.payload, held: 'menu' });
+      if (saved) await run({ opts: carried(saved.opts), saved: saved.payload, clock: saved.clock, held: 'menu' });
       else await run({ opts: { ...values(), humans: 1 }, demo: true });
     }
     clear();
-    menu = menuCard({ meta: game.meta, app, values: values(), sound: 1 - settings.get('snd', 1), live: playing }, act);
+    const read = (key, fallback) => settings.get(`${game.meta.id}:${key}`, fallback);
+    menu = menuCard({ meta: game.meta, app, values: values(), sound: 1 - settings.get('snd', 1), live: playing, read }, act);
     parent.append(menu);
   };
 

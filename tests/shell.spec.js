@@ -125,6 +125,112 @@ test('a new game starts on the two start notes, and Resume does not play them ag
   expect(await tones()).toBe(2);
 });
 
+// The clock, the result card, and what a game stores.
+
+/** Stops the page's clock, so the test moves time on by hand. */
+const holdTime = async (page) => {
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
+};
+
+/** Fills the fixture's board: three moves, each answered. */
+const fill = async (page, press) => {
+  for (const [cell, after] of [[0, 'PR---'], [2, 'PRPR-'], [4, 'PRPRP']]) {
+    await press(turns.cell(cell));
+    await expect.poll(() => turns.cells(page)).toBe(after);
+  }
+};
+
+test('the shell counts the seconds of play, not the time behind the menu or the rules', async ({ page, arcade, press }) => {
+  await holdTime(page);
+  await press(turns.tile);
+  await press(turns.start[2]);
+  expect(await turns.clock(page)).toBe(0);
+  await page.clock.runFor(3000);
+  expect(await turns.clock(page)).toBe(3);
+
+  // Behind the menu the clock stands still, even when an option moves and the game is started again from its save.
+  await turns.toMenu(page, press);
+  await page.clock.runFor(5000);
+  await press(turns.option('level', 0));
+  await press(turns.resume);
+  expect(await turns.level(page)).toBe('0');
+  expect(await turns.clock(page)).toBe(3);
+
+  // The same behind the rules. Part of a second is not lost by the wait.
+  await page.clock.runFor(1600);
+  expect(await turns.clock(page)).toBe(4);
+  await press(turns.ownRules);
+  await page.clock.runFor(5000);
+  await press(turns.rules.close);
+  expect(await turns.clock(page)).toBe(4);
+  await page.clock.runFor(500);
+  expect(await turns.clock(page)).toBe(5);
+
+  // The count is kept with the game. Leave, come back, and it carries on.
+  await turns.toMenu(page, press);
+  await press(turns.home);
+  await press(turns.tile);
+  await press(turns.resume);
+  expect(await turns.clock(page)).toBe(5);
+  await page.clock.runFor(1000);
+  expect(await turns.clock(page)).toBe(6);
+});
+
+test('a game that says it is over gets the result card: another game, or the menu', async ({ page, arcade, press }) => {
+  await press(turns.tile);
+  await expect(page.locator(turns.filled)).toHaveText('Boards filled: 0');
+  await press(turns.start[2]);
+  await fill(page, press);
+  await expect(page.locator(turns.result.card)).toBeVisible();
+  await expect(page.locator(turns.result.title)).toHaveText('Full');
+  await expect(page.locator(turns.result.text)).toHaveText(/^5 moves in \d+ s$/);
+  await expect(page.locator(turns.result.note)).toHaveText('A note from the fixture.');
+  await expect(page.locator(turns.result.again)).toHaveText('New game');
+
+  // Another game: a fresh board, for the same number of people.
+  await press(turns.result.again);
+  await expect(page.locator(turns.result.card)).toHaveCount(0);
+  expect(await turns.cells(page)).toBe('-----');
+  expect(await turns.humans(page)).toBe('2');
+  expect(await turns.clock(page)).toBe(0);
+
+  // Or the menu. A finished game is not one to resume, and what the game stored is on the card.
+  await fill(page, press);
+  await press(turns.result.menu);
+  await expect(page.locator(turns.menu)).toBeVisible();
+  await expect(page.locator(turns.result.card)).toHaveCount(0);
+  await expect(page.locator(turns.resume)).toBeHidden();
+  await expect(page.locator(turns.filled)).toHaveText('Boards filled: 2');
+
+  // What a game stores is still there after a reload.
+  await page.reload();
+  await press(turns.tile);
+  await expect(page.locator(turns.filled)).toHaveText('Boards filled: 2');
+});
+
+test('Back from the result card goes to the menu, then home', async ({ page, arcade, press }) => {
+  await press(turns.tile);
+  await press(turns.start[1]);
+  await fill(page, press);
+  await expect(page.locator(turns.result.card)).toBeVisible();
+  await page.goBack();
+  await expect(page.locator(turns.menu)).toBeVisible();
+  await expect(page.locator(turns.result.card)).toHaveCount(0);
+  await page.goBack();
+  await expect(page.locator(home.screen)).toBeVisible();
+  expect(await entries(page)).toBe(0);
+});
+
+test('a demo that reaches the end shows no result and stores nothing', async ({ page, arcade, press }) => {
+  await press(turns.tile);
+  await expect(page.locator(turns.status)).toHaveText('Full');
+  await expect(page.locator(turns.result.card)).toHaveCount(0);
+  await press(turns.home);
+  await press(turns.tile);
+  await expect(page.locator(turns.filled)).toHaveText('Boards filled: 0');
+});
+
 // What the menu promises.
 
 test('a rule changed in the menu starts the demo again with that rule', async ({ page, arcade, press }) => {

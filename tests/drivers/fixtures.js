@@ -22,6 +22,10 @@ export const turns = {
   humans: data('.g-turns', 'humans'),
   /** Who the game was told is playing, as text: "human:You, cpu:CPU". */
   seats: data('.g-turns', 'seats'),
+  /** The seconds of play the shell has counted for the game. */
+  clock: async (page) => Number(await data('.g-turns', 'clock')(page)),
+  /** The tip the game draws from what it has stored. */
+  filled: '.app-menu .tip >> nth=1',
   /** The Rules button the game draws for itself. */
   ownRules: '.g-turns .how',
   all: '.app',
