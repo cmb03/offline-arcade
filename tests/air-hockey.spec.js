@@ -243,7 +243,7 @@ test('a mouse moves one person\'s paddle with no button held, and nobody\'s when
   expect(await blueThere()).toBe(true);
 });
 
-test('the table turns with the screen, also while the match is paused, and the match goes on', async ({ page, arcade, press }) => {
+test('the table turns and changes length with the screen, also while the match is paused, and the match goes on', async ({ page, arcade, press }) => {
   const tall = page.viewportSize();
   const wide = { width: tall.height, height: tall.width };
   const paddleAt = async (viewport, across, along) => game.isBlue(await game.pixelAt(page, game.spot(viewport, across, along)));
@@ -269,4 +269,12 @@ test('the table turns with the screen, also while the match is paused, and the m
   await game.ownGoal(page, 1);
   await game.served(page, 1);
   expect(await game.standing(page, press)).toBe('You 0 – 3 CPU · first to 5');
+
+  // A square screen has a shorter table. Everything keeps its place along it, and the match goes on.
+  const square = { width: 600, height: 600 };
+  await page.setViewportSize(square);
+  await expect.poll(() => paddleAt(square, 0.5, 0.9)).toBe(true);
+  await game.ownGoal(page, 1);
+  await game.served(page, 1);
+  expect(await game.standing(page, press)).toBe('You 0 – 4 CPU · first to 5');
 });
