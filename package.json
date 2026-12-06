@@ -8,6 +8,7 @@
     "build": "node build/build.mjs",
     "test": "playwright test",
     "size": "node build/size-report.mjs",
+    "pin": "node build/pin.mjs",
     "release": "node build/release.mjs"
   },
   "devDependencies": {

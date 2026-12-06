@@ -4,13 +4,14 @@ This folder is the arcade's source. `npm run build` joins it into one file, `dis
 
 ## Read this first: these are fragments, not modules
 
-The arcade began as a single hand-written HTML file. This folder is that file cut along its existing seams, nothing more. The build puts the pieces back in the same order and the result is identical to the original, byte for byte. A test holds that true.
+The arcade began as a single hand-written HTML file. This folder is that file cut along its existing seams. The first build put the pieces back in the same order and matched the original byte for byte. Since then a few shared helpers have been lifted out of the game files that happened to hold them, with no change to what they do. Every fragment is pinned by hash in `tests/legacy-fragments.json`, so old code changes only on purpose.
 
 So the files here are not yet independent:
 
 - `core/` and three games (`air-hockey`, `tic-tac-toe`, `dominoes`) share one script scope. They read each other's variables. Their `.js` files do not run on their own.
-- `core/base.css` still carries a few Air Hockey rules. `games/tic-tac-toe/style.css` still carries the score chips, status pill and confetti styles that every later game reuses.
-- `games/tic-tac-toe/game.js` still holds the shared `confetti()` helper and two lines of Air Hockey's menu wiring.
+- `core/base.css` still carries a few Air Hockey rules.
+- `games/tic-tac-toe/style.css` still has a few loosely named rules (`.win`, `.new`) that reach into other games' boards.
+- `core/settings.js`, `core/audio.js` and `core/ui.js` still name individual games: their demo flags and their screen ids.
 - `checkers`, `chess`, `four-in-a-row` and `sudoku` are closer to modules. Each is one self-running function that talks to the rest through `window.ARC` (see `core/arc.js`).
 
 The next step replaces `window.ARC` with a real app contract and turns each folder into a module that knows nothing about the others. Until then, treat this layout as a map of the original file.
@@ -20,8 +21,9 @@ The next step replaces `window.ARC` with a real app contract and turns each fold
 ```
 index.html        the page skeleton: document head, the order of every piece
 fonts/            Bungee and Rubik as .woff2, and the @font-face rules that embed them
-core/             what every game shares: base styles, home screen, settings,
-                  sound, the menu helpers, and the window.ARC plug-in hook
+core/             what every game shares: base styles, the in-game furniture
+                  (hud.css), home screen, settings, sound, effects, the menu
+                  helpers, and the window.ARC plug-in hook
 games/<id>/       one folder per game
   tile.html       the game's button on the home screen
   style.css       its styles
