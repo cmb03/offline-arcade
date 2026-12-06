@@ -27,6 +27,9 @@ The home screen is new. It is drawn by `shell/home.js` from every game's `meta.j
 
 - Each old game puts a function in `ARC.open` under its id. The bridge calls it when the game's tile is pressed.
 - The old screen switcher, `show()` in `core/ui.js`, reports every screen change to the bridge. The shell shows the home screen when it says `'home'` and hides it otherwise.
+- For the phone's Back button, the bridge holds a small table of each old game's menu and buttons. To step back it presses the button a player would: Menu from play, All games from a menu, Got it on the rules. Air Hockey pauses first.
+
+`shell/router.js` keeps the browser's history as deep as the screen: home is 0, a game's menu 1, play 2. The address never changes. If the browser refuses history calls, only the phone's Back button is lost.
 
 The bridge is deleted when the last game has moved.
 
@@ -35,8 +38,9 @@ The bridge is deleted when the last game has moved.
 ```
 index.html        the page skeleton: document head, the order of every piece
 fonts/            Bungee and Rubik as .woff2, and the @font-face rules that embed them
-shell/            new code: the home screen (home.js, home.css), the entry
-                  point (main.js) and the bridge to the old games (legacy.js)
+shell/            new code: the home screen (home.js, home.css), the Back
+                  button (router.js), the entry point (main.js) and the
+                  bridge to the old games (legacy.js)
 core/             old code every game shares: base styles, the in-game
                   furniture (hud.css), settings, sound, effects, the menu
                   helpers, and the window.ARC plug-in hook

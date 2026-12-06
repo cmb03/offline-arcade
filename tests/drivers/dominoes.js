@@ -45,6 +45,9 @@ export default {
   resume: '#dResume',
   home: '#dHome',
   rules: { open: '#dHowM', overlay: '#dhelp', close: '#dHelpOk' },
+  /** The card shown while the phone changes hands, and the tiles of a hand that is face up. */
+  handoff: '#dpass',
+  faceUp: '#dHand button.dt',
 
   async toMenu(page, press) {
     await press('#dMenuBtn');
