@@ -1,0 +1,52 @@
+<div class="hide" id="dom"><div class="dm-wrap">
+  <div class="tt-top"><button class="ib" id="dMenuBtn">&lsaquo; Menu</button><h2>Dominoes</h2><button class="ib" id="dHelpBtn">Rules</button></div>
+  <div class="tt-score"><div class="sc x" id="dc1"><b id="ds1">0</b><span id="dn1">You</span></div><div class="sc d"><b id="dsB">14</b><span>Boneyard</span></div><div class="sc o" id="dc2"><b id="ds2">0</b><span id="dn2">CPU</span></div></div>
+  <div class="dopp" id="dOpp"></div>
+  <div class="dboard" id="dBoard"><svg id="dSvg" aria-label="Line of play"></svg></div>
+  <div class="tt-stat"><span id="dStat" role="status">Your turn</span></div>
+  <p class="hint" id="dHint"></p>
+  <div class="dact" id="dAct"></div>
+  <div class="dhand" id="dHand"></div>
+</div></div>
+
+<div class="ov hide" id="dmenu"><div class="card">
+  <button class="ib back" id="dHome">&lsaquo; All games</button>
+  <h1>Dominoes</h1>
+  <p class="sub">Match the ends. Empty your hand.</p>
+  <button class="btn b1 hide" id="dResume" style="width:100%;margin-bottom:10px">Resume game</button>
+  <div class="btns"><button class="btn b1" id="dgo1">1 Player</button><button class="btn b2" id="dgo2">2 Players</button></div>
+  <div class="opt"><span>CPU level</span><div class="seg" id="dl"><button data-v="0">Easy</button><button data-v="1">Smart</button></div></div>
+  <div class="opt"><span>Play to</span><div class="seg" id="dt"><button data-v="50">50</button><button data-v="100">100</button><button data-v="150">150</button></div></div>
+  <div class="opt"><span>Sound</span><div class="seg" id="dsnd"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <button class="btn bw" id="dHowM" style="width:100%;margin-top:6px">How to play</button>
+</div></div>
+
+<div class="ov hide" id="dround"><div class="card">
+  <h2 id="drTitle">You win the round!</h2>
+  <p class="sub" id="drWhy"></p>
+  <p id="drPts" style="font-weight:700;margin:0 0 4px"></p>
+  <div class="dmini" id="drTiles"></div>
+  <p class="sub" id="drScore"></p>
+  <div class="stack" id="drBtns"></div>
+</div></div>
+
+<div class="ov hide" id="dpass"><div class="card">
+  <h2 id="dpTitle">Player 2's turn</h2>
+  <p class="sub">Pass the phone. No peeking at the other hand!</p>
+  <button class="btn" id="dpGo">I'm ready</button>
+</div></div>
+
+<div class="ov hide" id="dhelp"><div class="card rules">
+  <h2>How to play</h2>
+  <ol>
+    <li><b>Deal.</b> Each player gets 7 tiles. The rest stay face down in the <b>boneyard</b>.</li>
+    <li><b>Start.</b> Whoever holds the highest double (6–6, then 5–5, and so on) goes first and can play any tile.</li>
+    <li><b>Match an end.</b> On your turn, add one tile to either open end of the line. The touching numbers must match: a 4 goes next to a 4. Doubles sit crosswise.</li>
+    <li><b>Stuck?</b> Tap Draw to take tiles from the boneyard until one fits. If the boneyard is empty, you pass.</li>
+    <li><b>Win the round.</b> Play your last tile and you score every dot left in your opponent's hand.</li>
+    <li><b>Blocked.</b> If neither player can move, whoever holds fewer dots wins and scores the other player's dots.</li>
+    <li><b>Win the match.</b> First to the target score (100 unless you change it) wins.</li>
+  </ol>
+  <p class="tip" style="text-align:left;margin:0 0 14px">Tiles you can play glow and lift up. If a tile fits both ends, pick which number to play it on. Each number has its own pip colour, so matches are easy to spot. In 2-player mode, pass the phone between turns.</p>
+  <button class="btn" id="dHelpOk" style="width:100%">Got it</button>
+</div></div>

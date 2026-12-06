@@ -1,0 +1,30 @@
+<div class="hide" id="c4"><div class="c4-wrap">
+  <div class="tt-top"><button class="ib" id="c4MenuBtn">&lsaquo; Menu</button><h2>Four in a Row</h2><button class="ib" id="c4Undo" disabled>${UNDO}Undo</button></div>
+  <div class="tt-score"><div class="sc x" id="c4c1"><b id="c4s1">0</b><span id="c4n1">You</span></div><button class="sc d c4-mid" id="c4RulesBtn">Rules</button><div class="sc o" id="c4c2"><b id="c4s2">0</b><span id="c4n2">CPU</span></div></div>
+  <div class="c4-frame"><div class="c4-board" id="c4Board"></div></div>
+  <div class="tt-stat"><span id="c4Stat" role="status">Your turn</span></div>
+  <p class="hint" id="c4Hint"></p>
+</div></div>
+
+<div class="ov hide" id="c4menu"><div class="card">
+  <button class="ib back" id="c4Home">&lsaquo; All games</button>
+  <h1>Four in a Row</h1>
+  <p class="sub">Drop four in a row to win.</p>
+  <button class="btn b1 hide" id="c4Resume" style="width:100%;margin-bottom:10px">Resume game</button>
+  <div class="btns"><button class="btn b1" id="c4go1">1 Player</button><button class="btn b2" id="c4go2">2 Players</button></div>
+  <div class="opt full"><span>CPU level</span><div class="seg" id="c4l"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button></div></div>
+  <div class="opt"><span>Sound</span><div class="seg" id="c4snd"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <button class="btn bw" id="c4HowM" style="width:100%;margin-top:6px">How to play</button>
+</div></div>
+
+<div class="ov hide" id="c4rules"><div class="card rules">
+  <h2>How to play</h2>
+  <ol>
+    <li><b>Drop.</b> Take turns dropping one disc into any of the 7 columns. It falls to the lowest empty spot.</li>
+    <li><b>Line up four.</b> The first to get four of their discs in a line wins: across, up and down, or diagonally.</li>
+    <li><b>Draw.</b> If all 42 spots fill up with no line of four, it's a draw.</li>
+    <li><b>Take turns starting.</b> Whoever went second last game goes first in the next one.</li>
+  </ol>
+  <p class="tip" style="text-align:left;margin:0 0 14px">Tap anywhere in a column to drop a disc there. Watch out for traps where your opponent has two ways to win at once. Undo takes back your last move, and in 1-player games the CPU's reply too.</p>
+  <button class="btn" id="c4RulesOk" style="width:100%">Got it</button>
+</div></div>

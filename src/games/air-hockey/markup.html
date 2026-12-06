@@ -1,0 +1,23 @@
+<div class="ov hide" id="menu"><div class="card">
+  <button class="ib back" id="hBack">&lsaquo; All games</button>
+  <h1>Air Hockey</h1>
+  <p class="sub">Air hockey at 35,000 feet.</p>
+  <div class="btns"><button class="btn b1" id="go1">1 Player</button><button class="btn b2" id="go2">2 Players</button></div>
+  <div class="opt"><span>CPU level</span><div class="seg" id="diff"><button data-v="0">Rookie</button><button data-v="1">Pro</button><button data-v="2">Ace</button><button data-v="3">Legend</button></div></div>
+  <div class="opt"><span>First to</span><div class="seg" id="target"><button data-v="5">5</button><button data-v="7">7</button><button data-v="11">11</button></div></div>
+  <div class="opt"><span>Power-ups</span><div class="seg" id="pow"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <div class="opt"><span>Sound</span><div class="seg" id="snd"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <div class="pw"><div><i style="background:#ffd23f"></i>Giant paddle</div><div><i style="background:#b15cff"></i>Multi-puck</div><div><i style="background:#22c55e"></i>Goal shield</div><div><i style="background:#5cc8ff"></i>Freeze rival</div></div>
+  <p class="tip">Drag to move your paddle. Smack a glowing orb with the puck to grab its power. For 2 players, lay the phone flat between you; each player owns one half.</p>
+  <p class="tip" id="rec"></p>
+</div></div>
+
+<div class="ov hide" id="paused"><div class="card">
+  <h2>Paused</h2><p class="sub" id="pinfo"></p>
+  <div class="stack"><button class="btn b1" id="resume">Resume</button><button class="btn bw" id="restart">Restart</button><button class="btn bw" id="quit">Menu</button></div>
+</div></div>
+
+<div class="ov hide" id="over"><div class="card">
+  <h2 id="winner">Blue wins!</h2><div id="final">7 – 4</div>
+  <div class="stack"><button class="btn" id="again">Rematch</button><button class="btn bw" id="tomenu">Menu</button></div>
+</div></div>

@@ -20,20 +20,31 @@ Actual gameplay screenshots captured at phone width. Six games support solo play
 | --- | --- |
 | **Air Hockey**<br>Real-time puck physics, optional power-ups, and split-screen touch play.<br><br><img src="docs/screenshots/air-hockey.png" width="230" alt="Air hockey rink with red and blue paddles and the puck in play"> | **Tic Tac Toe**<br>Play classic rules or switch on Vanish, where your oldest mark drops off as you play.<br><br><img src="docs/screenshots/tic-tac-toe.png" width="230" alt="Tic Tac Toe board mid-match with blue Xs and pink Os"> |
 | **Dominoes**<br>Match the open ends and empty your hand. In two-player mode, pass the phone without showing your tiles.<br><br><img src="docs/screenshots/dominoes.png" width="230" alt="Domino chain on the table with the player's tiles below"> | **Checkers**<br>Chain jumps, crown kings, and choose whether captures are mandatory.<br><br><img src="docs/screenshots/checkers.png" width="230" alt="Checkers board after Blue's first move, with Red to play"> |
-| **Chess**<br>Play a friend or choose one of three computer difficulties. Supports castling, promotion, and en passant.<br><br><img src="docs/screenshots/chess.png" width="230" alt="Chessboard after the first two turns of a two-player match"> | **Four in a Row**<br>Drop discs, block your opponent, and build a line of four. Labeled Connect Four in the current build.<br><br><img src="docs/screenshots/four-in-a-row.png" width="230" alt="Four in a Row board mid-match with red and blue discs"> |
+| **Chess**<br>Play a friend or choose one of three computer difficulties. Supports castling, promotion, and en passant.<br><br><img src="docs/screenshots/chess.png" width="230" alt="Chessboard after the first two turns of a two-player match"> | **Four in a Row**<br>Drop discs, block your opponent, and build a line of four.<br><br><img src="docs/screenshots/four-in-a-row.png" width="230" alt="Four in a Row board mid-match with red and blue discs"> |
 | **Sudoku**<br>Choose a difficulty, pencil in candidates, and race your local best time.<br><br><img src="docs/screenshots/sudoku.png" width="230" alt="Medium Sudoku puzzle with number pad, notes, and hint controls"> | **Try it offline**<br>[Download the game file](./offline-arcade.html), open it in a browser, and pick a game. The screenshots are just for this README; the game does not need them. |
 
 ## The engineering experiment
 
 **How many good games fit in one file before it stops feeling instant on a phone?**
 
-The current build is **203,944**, including game logic, styles, graphics, and two embedded fonts. Canvas, SVG, and CSS draw the arcade; Web Audio synthesizes the sounds. The browser doesn't need to fetch a library, image, font, or audio file to play.
+The current build is **203,948 bytes**, including game logic, styles, graphics, and two embedded fonts. Canvas, SVG, and CSS draw the arcade; Web Audio synthesizes the sounds. The browser doesn't need to fetch a library, image, font, or audio file to play.
 
-The next milestone is a reproducible single-file build and repeatable offline tests. From there, the goal is **30 games** while tracking file size, startup time, and memory as the library grows. One downloadable file is the constraint, not a shortcut around building real games.
+The single file is now built from source and checked by automated offline tests. The goal is **30 games** while tracking file size, startup time, and memory as the library grows. One downloadable file is the constraint, not a shortcut around building real games.
 
-## Build snapshot
+## Build it yourself
 
-This repo contains the [playable HTML build](./offline-arcade.html) and the [project plan](./Offline%20Arcade%20Project%20Plan.docx). The plan covers the modular source layout, game roadmap, and measurement ideas. Those are next steps, not features already shipped in this snapshot.
+The source lives in [`src/`](./src/): a small shared core, one folder per game, and the two fonts. A dependency-free Node script joins it into the single file.
+
+```
+npm ci            # installs the test runner; the build itself needs only Node
+npm run build     # writes dist/offline-arcade.html
+npm test          # builds, then plays every game in a headless browser
+npm run size      # shows where the bytes go
+```
+
+The build is lossless: a test checks that it reproduces the original hand-written file byte for byte. Other tests open the file with the network off and fail on any request, play each game with touch and with a mouse, and check the chess and Sudoku engines against outside references. [docs/size-report.md](./docs/size-report.md) has the current size breakdown.
+
+The [project plan](./Offline%20Arcade%20Project%20Plan.docx) covers the game roadmap and the measurements still to come. A shared shell, saved games and the next 23 games are planned work, not features of this build.
 
 ## Font credits
 

@@ -1,0 +1,38 @@
+<div class="hide" id="ck"><div class="ck-wrap">
+  <div class="tt-top"><button class="ib" id="ckMenuBtn">&lsaquo; Menu</button><h2>Checkers</h2><button class="ib" id="ckUndo" disabled>${UNDO}Undo</button></div>
+  <div class="tt-score"><div class="sc x" id="ckc1"><b id="cks1">12</b><span id="ckn1">You</span></div><button class="sc d ck-mid" id="ckRulesBtn">Rules</button><div class="sc o" id="ckc2"><b id="cks2">12</b><span id="ckn2">CPU</span></div></div>
+  <div class="ck-frame"><div class="ck-board" id="ckBoard"></div></div>
+  <div class="tt-stat"><span id="ckStat" role="status">Your turn</span></div>
+  <p class="hint" id="ckHint"></p>
+</div></div>
+
+<div class="ov hide" id="ckmenu"><div class="card">
+  <button class="ib back" id="ckHome">&lsaquo; All games</button>
+  <h1>Checkers</h1>
+  <p class="sub">Jump them all. Crown your kings.</p>
+  <button class="btn b1 hide" id="ckResume" style="width:100%;margin-bottom:10px">Resume game</button>
+  <div class="btns"><button class="btn b1" id="ckgo1">1 Player</button><button class="btn b2" id="ckgo2">2 Players</button></div>
+  <div class="opt full"><span>CPU level</span><div class="seg" id="ckl"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button></div></div>
+  <div class="opt"><span>Must jump</span><div class="seg" id="ckf"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <div class="opt"><span>Sound</span><div class="seg" id="cksnd"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <button class="btn bw" id="ckHowM" style="width:100%;margin-top:6px">How to play</button>
+</div></div>
+
+<div class="ov hide" id="ckover"><div class="card">
+  <h2 id="ckoTitle">You win!</h2><p class="sub" id="ckoWhy"></p>
+  <div class="stack"><button class="btn" id="ckoAgain">Play again</button><button class="btn bw" id="ckoSee">See the board</button><button class="btn bw" id="ckoMenu">Menu</button></div>
+</div></div>
+
+<div class="ov hide" id="ckrules"><div class="card rules">
+  <h2>How to play</h2>
+  <ol>
+    <li><b>Set up.</b> Each player starts with 12 pieces on the dark squares. Blue moves first.</li>
+    <li><b>Move.</b> Slide one piece diagonally forward to an empty dark square.</li>
+    <li><b>Capture.</b> Jump diagonally over an opponent's piece onto the empty square behind it to remove it. If you land where another jump is possible, keep jumping in the same turn.</li>
+    <li><b>Must jump.</b> With this on, if any capture is available you have to take one. Pieces that can capture glow.</li>
+    <li><b>Kings.</b> Reach the far row and your piece is crowned. Kings move and jump backward too. Getting crowned ends your turn.</li>
+    <li><b>Win.</b> Take all your opponent's pieces or leave them with no legal move. 80 moves in a row with no capture is a draw.</li>
+  </ol>
+  <p class="tip" style="text-align:left;margin:0 0 14px">Tap a piece to see where it can go. For a double jump, tap each landing square in turn. Undo takes back your last move, and in 1-player games the CPU's reply too.</p>
+  <button class="btn" id="ckRulesOk" style="width:100%">Got it</button>
+</div></div>

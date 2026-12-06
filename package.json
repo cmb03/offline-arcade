@@ -1,0 +1,19 @@
+{
+  "name": "offline-arcade",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A library of classic games in one HTML file. No install, no account, no network.",
+  "type": "module",
+  "scripts": {
+    "build": "node build/build.mjs",
+    "test": "playwright test",
+    "size": "node build/size-report.mjs",
+    "release": "node build/release.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}
