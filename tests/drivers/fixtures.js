@@ -20,6 +20,10 @@ export const turns = {
   level: data('.g-turns', 'level'),
   wild: data('.g-turns', 'wild'),
   humans: data('.g-turns', 'humans'),
+  /** Who the game was told is playing, as text: "human:You, cpu:CPU". */
+  seats: data('.g-turns', 'seats'),
+  /** The Rules button the game draws for itself. */
+  ownRules: '.g-turns .how',
   all: '.app',
 };
 

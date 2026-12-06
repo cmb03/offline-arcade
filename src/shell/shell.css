@@ -20,11 +20,7 @@
   margin: 0 auto;
   padding: 12px 14px 24px;
 }
-/* The top bar's buttons keep their shape. A long name gets smaller type instead. */
-.app .tt-top .ib {
-  flex: none;
-  white-space: nowrap;
-}
+/* A long name gets smaller type, on one line. */
 .app .tt-top .long {
   font-size: clamp(16px, 4.8vw, 26px);
   white-space: nowrap;
@@ -35,25 +31,35 @@
 .app-rules {
   z-index: 8;
 }
-.wide {
+/* Buttons as wide as the card, spaced as the old menus spaced them. */
+.app-menu .wide,
+.app-rules .wide {
   width: 100%;
-  margin: 6px 0 10px;
 }
-.rules {
+.app-menu [data-act='resume'] {
+  margin-bottom: 10px;
+}
+.app-menu [data-act='start'].wide {
+  margin-bottom: 12px;
+}
+.app-menu [data-act='rules'] {
+  margin-top: 6px;
+}
+.app-rules .card {
   text-align: left;
 }
-.rules h2 {
+.app-rules h2 {
   text-align: center;
 }
-.rules ol {
+.app-rules ol {
   padding-left: 1.3em;
   margin: 8px 0 12px;
 }
-.rules li {
+.app-rules li {
   margin: 7px 0;
   font-size: 15px;
 }
-.rules .tip {
+.app-rules .tip {
   margin: 0 0 14px;
   text-align: left;
 }

@@ -5,6 +5,7 @@ import { test as base, expect } from '@playwright/test';
 import { TEST_ARCADE_URL } from './support/test-arcade.js';
 import { trackHeld, held, repaints } from './support/leaks.js';
 import { turns, loop, faulty } from './drivers/fixtures.js';
+import { games } from './drivers/index.js';
 import home from './drivers/home.js';
 
 const test = base.extend({
@@ -77,6 +78,30 @@ test('a real-time game leaves nothing behind', async ({ page, arcade, press }) =
   await expect.poll(() => held(page)).toEqual(atHome);
   expect(arcade.problems).toEqual([]);
 });
+
+// The same promise, for each real game that has moved onto the contract.
+for (const game of games.filter((driver) => driver.root)) {
+  test(`${game.name} leaves nothing behind`, async ({ page, arcade, press, hasTouch }) => {
+    const atHome = await held(page);
+
+    await press(game.tile);
+    await press(game.rules.open);
+    await press(game.rules.close);
+    await press(game.start[1]);
+    await game.solo(page, press, { hasTouch });
+    const open = await held(page);
+    for (const kind of ['listeners', 'elements', 'styles']) expect(open[kind], kind).toBeGreaterThan(atHome[kind]);
+
+    await game.move(page, press); // leave with the reply still on its way
+    await page.goBack();
+    await expect(page.locator(game.menu)).toBeVisible();
+    await page.goBack();
+    await expect(page.locator(home.screen)).toBeVisible();
+    await expect(page.locator(game.root)).toHaveCount(0);
+    await expect.poll(() => held(page)).toEqual(atHome);
+    expect(arcade.problems).toEqual([]);
+  });
+}
 
 test('a game comes back as it was left', async ({ page, arcade, press }) => {
   await press(turns.tile);

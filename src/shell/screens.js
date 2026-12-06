@@ -88,7 +88,7 @@ export function topBar({ meta, app }, act) {
 /** The rules, over whatever is on screen. act('ok') when the player is done. */
 export function rulesCard(app, act) {
   const card = el(`
-    <div class="ov app-rules"><div class="card rules">
+    <div class="ov app-rules"><div class="card">
       <h2>How to play</h2>
       <ol>${app.rules.map((rule) => `<li>${rule}</li>`).join('')}</ol>
       ${app.rulesTip ? `<p class="tip">${app.rulesTip}</p>` : ''}

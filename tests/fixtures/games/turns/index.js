@@ -23,7 +23,8 @@ export default {
     root.dataset.level = opts.level;
     root.dataset.wild = opts.wild;
     root.dataset.humans = opts.humans;
-    root.innerHTML = `<p class="status"></p><div class="row">${cells.map((_, i) => `<button class="cell" data-i="${i}"></button>`).join('')}</div>`;
+    root.dataset.seats = opts.seats.map((seat) => `${seat.kind}:${seat.name}`).join(', ');
+    root.innerHTML = `<p class="status"></p><button class="how">Rules</button><div class="row">${cells.map((_, i) => `<button class="cell" data-i="${i}"></button>`).join('')}</div>`;
     const render = () => {
       root.querySelectorAll('.cell').forEach((button, i) => (button.dataset.v = cells[i]));
       root.querySelector('.status').textContent = cells.includes(0) ? 'Your turn' : 'Full';
@@ -54,6 +55,7 @@ export default {
       const cell = event.target.closest('.cell');
       if (cell) play(Number(cell.dataset.i));
     });
+    ctx.on(root.querySelector('.how'), 'click', () => ctx.rules());
     ctx.onKey((event) => {
       if (event.key >= '1' && event.key <= String(CELLS)) play(Number(event.key) - 1);
     });

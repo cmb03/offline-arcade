@@ -77,7 +77,7 @@ ${table(['Part', 'Bytes', 'Share'], overall)}
 
 ${table(['Game', 'Home tile', 'Style', 'Markup', 'Engine', 'Other script', 'Total'], perGame)}
 
-Per-game figures are approximate for now. The games are still fragments of the original file, not separate modules: \`core/base.css\` carries a few Air Hockey rules, and three games have no separate engine file. "Core" is the shell's share: the new shell, the old shared code, the page skeleton and bundler overhead. The numbers become exact when each game moves onto the app contract.
+Per-game figures are approximate for the games that are still fragments of the original file: \`core/base.css\` carries a few Air Hockey rules, and three games have no separate engine file. A game's figure becomes exact when it moves onto the app contract. Four in a Row has; for a moved game, "Other script" is its \`index.js\` and "Markup" is nothing, because it builds its own screen. "Core" is the shell's share: the new shell, the old shared code, the page skeleton and bundler overhead.
 `;
 }
 

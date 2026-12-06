@@ -83,6 +83,48 @@ test('two players share one screen', async ({ page, arcade, press }) => {
   expect(await turns.humans(page)).toBe('2');
 });
 
+test('a game is told who sits where', async ({ page, arcade, press }) => {
+  // The demo behind the menu is the computer against itself.
+  await press(turns.tile);
+  await expect.poll(() => turns.seats(page)).toBe('cpu:Player 1, cpu:Player 2');
+  // One person: they are "You", and the one opponent is "CPU".
+  await press(turns.start[1]);
+  expect(await turns.seats(page)).toBe('human:You, cpu:CPU');
+  // Two people are known by their sides. This game names none, so the shell numbers them.
+  await turns.toMenu(page, press);
+  await press(turns.start[2]);
+  expect(await turns.seats(page)).toBe('human:Player 1, human:Player 2');
+});
+
+test("a game's own Rules button opens the rules, and the game waits behind them", async ({ page, arcade, press }) => {
+  await press(turns.tile);
+  await press(turns.start[1]);
+  await expect.poll(() => turns.ticks(page)).toBeGreaterThan(0);
+  await press(turns.ownRules);
+  await expect(page.locator(turns.rules.overlay)).toBeVisible();
+  const ticks = await turns.ticks(page);
+  await repaints(page, 20);
+  expect(await turns.ticks(page)).toBe(ticks);
+
+  // Back closes the rules and nothing else.
+  await page.goBack();
+  await expect(page.locator(turns.rules.overlay)).toBeHidden();
+  await expect(page.locator(turns.menu)).toBeHidden();
+  await expect.poll(() => turns.ticks(page)).toBeGreaterThan(ticks);
+  expect(await entries(page)).toBe(2);
+});
+
+test('a new game starts on the two start notes, and Resume does not play them again', async ({ page, arcade, press }) => {
+  const tones = await countTones(page);
+  await press(loop.tile); // this game makes no sound of its own
+  await press(loop.start[1]);
+  await expect.poll(tones).toBe(2);
+  await loop.toMenu(page, press);
+  await press(loop.resume);
+  await expect(page.locator(loop.menu)).toBeHidden();
+  expect(await tones()).toBe(2);
+});
+
 // What the menu promises.
 
 test('a demo plays behind the menu, silently, and is never the game to resume', async ({ page, arcade, press }) => {

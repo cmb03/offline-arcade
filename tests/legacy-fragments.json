@@ -29,10 +29,6 @@
   "games/dominoes/game.js": "bf41de7b22da1246e3de8c208d2deebe0e4ba008e6a4dbe20922459a121ed7b7",
   "games/dominoes/markup.html": "77eee18a3c3b45369208b577b825b0492680fd2877e1583deac13375b0a3917f",
   "games/dominoes/style.css": "ca3efc6a997db6ac14bf20ecabbb1bcfd545af561a37bac968414aaa789b31b5",
-  "games/four-in-a-row/engine.js": "87bf21da094f031896277a4aea2888e402ad136bc9887f37506b5102000415df",
-  "games/four-in-a-row/game.js": "5051b59d656855122ab9619365bf397822ff3fcf9387c911edd83d72bbc900de",
-  "games/four-in-a-row/markup.html": "e42bd4363847aaca20185de06e9839a45bbb6538575537b3139164460aaa86d1",
-  "games/four-in-a-row/style.css": "55f6f1aa2983c06041e28542bb6046cdb1c29c9f030f274fb64eb34fbe350c22",
   "games/sudoku/engine.js": "9064a5c3b5ed161be798c73620b1ed199446181d9cd99d72a4175d3c8373ffc2",
   "games/sudoku/game.js": "ef5be9c21debdda6bbb64ef904f68416a3d9d5ba26491bb2e4aae9c4325729e4",
   "games/sudoku/markup.html": "ddedc0cb13a0f40ccdd08d30b756c802b73ae5c064aa301e62ed0f3fb50dc6b7",
@@ -40,5 +36,5 @@
   "games/tic-tac-toe/game.js": "41eaeabd5a265c34a1f36c6658a3a12cdf394df00bf9d75c05981db9ecb13f7d",
   "games/tic-tac-toe/markup.html": "964678d9655f5cd3a1899738cdcf0102e5946fa4cf821c9c91cbef51f9a4e2f0",
   "games/tic-tac-toe/style.css": "e5e28f363812a4d6e2f3adf630542f34ccc13a2c36bef2701ac7f73803490da4",
-  "index.html": "11fd9fb0fb6eb4d0ef021085c672b0641aedaede7611417a81c3dcdcc7f8e2e4"
+  "index.html": "c9b2e773c2394ba8e50eb0a81bf01a29bbacadeb0c6e6f85645d0ffbc30b061b"
 }

@@ -2,6 +2,7 @@
 import { test, expect, ARCADE_URL } from './support/arcade.js';
 import sudoku, { grid, fillOne } from './drivers/sudoku.js';
 import ticTacToe from './drivers/tic-tac-toe.js';
+import fourInARow from './drivers/four-in-a-row.js';
 
 test('settings survive a reload', async ({ page, arcade, press }) => {
   await press(ticTacToe.tile);
@@ -13,6 +14,20 @@ test('settings survive a reload', async ({ page, arcade, press }) => {
   await page.reload();
   await press(ticTacToe.tile);
   await expect(page.locator('#tl button[data-v="2"]')).toHaveClass(/\bon\b/);
+});
+
+test('a CPU level saved by an earlier file is still the one chosen', async ({ page, arcade, press }) => {
+  // The released file keeps the Four in a Row level under a short name of
+  // its own. A newer file must find it there, and keep the next choice too.
+  await page.evaluate(() => localStorage.setItem('tth-set', JSON.stringify({ c4l: 2 })));
+  await page.reload();
+  await press(fourInARow.tile);
+  await expect(page.locator(fourInARow.option('level', 2))).toHaveClass(/\bon\b/);
+  await press(fourInARow.option('level', 0));
+
+  await page.reload();
+  await press(fourInARow.tile);
+  await expect(page.locator(fourInARow.option('level', 0))).toHaveClass(/\bon\b/);
 });
 
 test('a Sudoku in progress survives a reload', async ({ page, arcade, press }) => {

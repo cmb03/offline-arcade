@@ -31,6 +31,23 @@ export function createSession(parent, kit, settings, show) {
   /** The values a game in progress runs with: its rules stay as it started, the rest follow the menu. */
   const carried = (opts) => ({ ...opts, ...Object.fromEntries((app.options ?? []).filter((option) => !option.rule).map((option) => [option.key, values()[option.key]])) });
 
+  /**
+   * Who sits where. People take the first seats and the computer the rest.
+   * A demo is played by the computer alone. One person among the seats is
+   * "You", and a lone opponent is "CPU". Otherwise a seat is known by its
+   * side, which the game names (`sides`): Blue and Red, say.
+   */
+  const seats = (humans, demo) => {
+    const people = demo ? 0 : humans;
+    const total = game.meta.seats;
+    return Array.from({ length: total }, (_, i) => {
+      const side = app.sides?.[i] ?? { name: `Player ${i + 1}` };
+      const kind = i < people ? 'human' : 'cpu';
+      const name = people !== 1 ? side.name : kind === 'human' ? 'You' : total === 2 ? 'CPU' : side.name;
+      return { kind, name, color: side.color };
+    });
+  };
+
   const clear = () => {
     menu?.remove();
     rules?.remove();
@@ -47,10 +64,12 @@ export function createSession(parent, kit, settings, show) {
 
   const host = createHost(parent, kit, {
     changed: () => bar?.undo(host.canUndo()),
+    rules: () => openRules(),
     gone: leave,
   });
 
   const openRules = () => {
+    if (rules) return;
     rules = rulesCard(app, closeRules);
     parent.append(rules);
     host.hold('rules');
@@ -66,7 +85,7 @@ export function createSession(parent, kit, settings, show) {
     bar = topBar({ meta: game.meta, app }, (name) => (name === 'menu' ? toMenu() : name === 'undo' ? host.undo() : openRules()));
     playing = !how.demo;
     opts = how.opts;
-    await host.mount(game, { ...how, bar: bar.el });
+    await host.mount(game, { ...how, seats: seats(how.opts.humans, how.demo), bar: bar.el });
     bar.undo(host.canUndo());
   };
 
@@ -87,6 +106,9 @@ export function createSession(parent, kit, settings, show) {
     if (name === 'start') {
       host.forget(game.meta.id);
       await run({ opts: { ...values(), humans: detail } });
+      // Every game starts on the same two notes.
+      kit.audio.tone(440, 0.1, 'square', 0.08);
+      kit.audio.tone(880, 0.15, 'square', 0.08, 0, 0.1);
     } else if (JSON.stringify(carried(opts)) !== JSON.stringify(opts)) {
       // Resume, after an option moved while the menu was up. The game starts
       // again from its own save, so it need not watch for changes. A game

@@ -11,8 +11,8 @@ const quiet = { audio: { tone() {} }, haptic() {}, fx: { confetti() {} } };
 /**
  * `parent` is where a game's screen goes. `kit` holds what the shell lends
  * every game: { audio, haptic, fx }. `on.changed()` is called when the open
- * game says its state moved. `on.gone()` is called when a game stops by
- * itself, which today means it crashed.
+ * game says its state moved, `on.rules()` when it asks for the rules, and
+ * `on.gone()` when a game stops by itself, which today means it crashed.
  */
 export function createHost(parent, kit, on) {
   // What each game last saved, by game id, as { opts, payload }.
@@ -91,6 +91,7 @@ export function createHost(parent, kit, on) {
   /**
    * Opens a game. `game` is an entry from arcade:games.
    *   opts   what the game is started with
+   *   seats  who is playing: one { kind, name, color } per seat
    *   saved  the payload of an earlier save() to carry on from
    *   demo   true for the game that plays by itself behind a menu: it makes
    *          no sound, gets no keys and saves nothing
@@ -98,7 +99,7 @@ export function createHost(parent, kit, on) {
    *   held   a reason to hold the game from the start
    * Resolves when the game is on screen.
    */
-  const mount = async (game, { opts = {}, saved = null, demo = false, bar = null, held = null } = {}) => {
+  const mount = async (game, { opts = {}, seats = [], saved = null, demo = false, bar = null, held = null } = {}) => {
     unmount();
     const mine = (opening = ticket);
     const app = (await game.load()).default;
@@ -123,7 +124,7 @@ export function createHost(parent, kit, on) {
 
     const ctx = {
       root,
-      opts: { ...opts, demo },
+      opts: { ...opts, seats, demo },
       saved,
       signal: abort.signal,
       /** addEventListener that is removed when the game leaves. */
@@ -138,6 +139,8 @@ export function createHost(parent, kit, on) {
       /** fn(event) for each key pressed while the game is running. */
       onKey: (fn) => addEventListener('keydown', safe((event) => demo || me.holds.size || fn(event)), { signal: abort.signal }),
       ...(demo ? quiet : kit),
+      /** Opens the rules, for a game that has its own Rules button. */
+      rules: safe(() => demo || on.rules()),
       /** The state moved: keep a snapshot in case the game is closed without warning. */
       changed: safe(() => {
         snapshot();
