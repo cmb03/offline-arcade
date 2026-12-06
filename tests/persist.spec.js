@@ -1,21 +1,22 @@
 // What survives closing and reopening the file.
 import { test, expect, ARCADE_URL } from './support/arcade.js';
-import { grid, fillOne } from './drivers/sudoku.js';
+import sudoku, { grid, fillOne } from './drivers/sudoku.js';
+import ticTacToe from './drivers/tic-tac-toe.js';
 
 test('settings survive a reload', async ({ page, arcade, press }) => {
-  await press('#pickTtt');
+  await press(ticTacToe.tile);
   const unbeatable = page.locator('#tl button[data-v="2"]');
   await expect(unbeatable).not.toHaveClass(/\bon\b/);
   await press(unbeatable);
   await expect(unbeatable).toHaveClass(/\bon\b/);
 
   await page.reload();
-  await press('#pickTtt');
+  await press(ticTacToe.tile);
   await expect(page.locator('#tl button[data-v="2"]')).toHaveClass(/\bon\b/);
 });
 
 test('a Sudoku in progress survives a reload', async ({ page, arcade, press }) => {
-  await press('#pickSd');
+  await press(sudoku.tile);
   await expect(page.locator('#sdResume')).toBeHidden();
   await press('#sdNew');
   await expect(page.locator('#sdmenu')).toBeHidden();
@@ -23,7 +24,7 @@ test('a Sudoku in progress survives a reload', async ({ page, arcade, press }) =
   const before = await grid(page);
 
   await page.reload();
-  await press('#pickSd');
+  await press(sudoku.tile);
   await expect(page.locator('#sdResume')).toBeVisible();
   await press('#sdResume');
   expect(await grid(page)).toEqual(before);
@@ -41,7 +42,7 @@ test('the arcade still works when storage is unavailable', async ({ page, press 
     Object.defineProperty(window, 'localStorage', { get: blocked });
   });
   await page.goto(ARCADE_URL);
-  await press('#pickTtt');
+  await press(ticTacToe.tile);
   await press('#tl button[data-v="2"]');
   await press('#tgo1');
   await press('#board .cell[data-i="4"]');

@@ -17,7 +17,6 @@ const IC={
 const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const LV=['Easy','Medium','Hard'];
 
-document.querySelector('#home .card').insertAdjacentHTML('beforeend',`{{> games/sudoku/tile.html}}`);
 
 document.body.insertAdjacentHTML('beforeend',`
 {{> games/sudoku/markup.html}}`);
@@ -116,7 +115,7 @@ $('sdMenuBtn').onclick=openMenu;$('sdoMenu').onclick=openMenu;
 $('sdHome').onclick=()=>{G.run=false;stopDemo();A.mute(false);persist();A.setScene('home');A.show('home')};
 $('sdHowM').onclick=$('sdRulesBtn').onclick=()=>$('sdrules').classList.remove('hide');
 $('sdRulesOk').onclick=()=>$('sdrules').classList.add('hide');
-$('pickSd').onclick=()=>{A.ac();A.setScene('sd');openMenu()};
+A.open['sudoku']=()=>{A.ac();A.setScene('sd');openMenu()};
 document.addEventListener('keydown',e=>{
   if(A.getScene()!=='sd'||!G.run||G.done)return;
   if(/^[1-9]$/.test(e.key))digit(+e.key);

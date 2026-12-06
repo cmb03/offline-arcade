@@ -14,16 +14,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { SRC } from './build.mjs';
+import { SRC, build } from './build.mjs';
 
 export const PIN_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'tests', 'legacy-fragments.json');
 
-/** Every file under src/ except the README, as { 'core/arc.js': sha256, ... } in path order. */
-export function fragmentHashes() {
+/**
+ * Every old file under src/, as { 'core/arc.js': sha256, ... } in path order.
+ * Old means the build places it as it stands. Files that reach the output
+ * through a bundle are new code, and are not pinned. Nor is the README.
+ */
+export async function fragmentHashes() {
+  const { bundled } = await build();
   const files = fs
     .readdirSync(SRC, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name !== 'README.md')
     .map((entry) => path.relative(SRC, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+    .filter((file) => !bundled.has(file))
     .sort();
   return Object.fromEntries(
     files.map((file) => [file, crypto.createHash('sha256').update(fs.readFileSync(path.join(SRC, file))).digest('hex')]),
@@ -33,7 +39,7 @@ export function fragmentHashes() {
 export const pinned = () => JSON.parse(fs.readFileSync(PIN_FILE, 'utf8'));
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const now = fragmentHashes();
+  const now = await fragmentHashes();
   if (process.argv.includes('--write')) {
     fs.writeFileSync(PIN_FILE, JSON.stringify(now, null, 2) + '\n');
     console.log(`${path.relative(process.cwd(), PIN_FILE)}: ${Object.keys(now).length} fragments pinned`);

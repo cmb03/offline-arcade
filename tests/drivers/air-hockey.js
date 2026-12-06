@@ -40,7 +40,8 @@ function halves(viewport) {
 export default {
   id: 'air-hockey',
   name: 'Air Hockey',
-  tile: '#pickHockey',
+  category: 'arcade',
+  tile: '#home [data-game="air-hockey"]',
   menu: '#menu',
   screen: null, // the table is the page background
   start: { 1: '#go1', 2: '#go2' },

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { test, expect } from '@playwright/test';
 import { build, discoverGames, GLUE } from '../build/build.mjs';
 import { groupSizes } from '../build/size-report.mjs';
@@ -12,7 +13,7 @@ import { fragmentHashes, pinned } from '../build/pin.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = path.join(root, 'tests', 'fixtures', 'arcade');
 
-test('legacy fragments change only on purpose', () => {
+test('legacy fragments change only on purpose', async () => {
   // src/ began as the original hand-written file cut along its seams, and the
   // first build reproduced that file byte for byte (203,944 bytes, SHA-256
   // 04a4744dbb430afc583376d389b0cd089cef83c23ccaf2ceffbc6b898fa14459).
@@ -20,7 +21,10 @@ test('legacy fragments change only on purpose', () => {
   // the game files. This one replaces it: every fragment is pinned by hash,
   // so old code cannot change by accident. To change one on purpose, run
   // `npm run pin -- --write` and commit the list with the change.
-  expect(fragmentHashes()).toEqual(pinned());
+  // Files that come in through a bundle are new code and are not pinned.
+  const now = await fragmentHashes();
+  expect(now).toEqual(pinned());
+  expect(Object.keys(now).filter((file) => file.startsWith('shell/') || file.endsWith('/meta.js'))).toEqual([]);
 });
 
 test('the build uses generic game names only', async () => {
@@ -87,4 +91,46 @@ test('a bundle that would break an inline script is refused', async () => {
   await expect(attempt("globalThis.note = 'an opening <script in a string';")).rejects.toThrow(/not safe in an inline script/);
   // An import() the bundler cannot resolve would become a network request.
   await expect(attempt('globalThis.later = (name) => import(name);')).rejects.toThrow(/import\(\) that was not bundled/);
+});
+
+/** Builds a throwaway arcade from { 'path/in/src': text } and runs its script. Returns what the script left on the global object. */
+async function runTemp(files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arcade-temp-'));
+  try {
+    for (const [file, text] of Object.entries({ 'index.html': '<script>\n{{bundle main.js}}\n</script>\n', ...files })) {
+      fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      fs.writeFileSync(path.join(dir, file), text + '\n');
+    }
+    const { html } = await build({ src: dir });
+    const world = vm.createContext({});
+    vm.runInContext(html.match(/<script>\n([\s\S]*)\n<\/script>/)[1], world);
+    return world;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('a game with no index.js is an old game and gets no load()', async () => {
+  // Until every game has moved onto the contract, the shell opens old games
+  // through its bridge. The build tells the two kinds apart by folder.
+  const world = await runTemp({
+    'main.js': "import { games } from 'arcade:games';\nglobalThis.games = games.map((game) => [game.meta.id, typeof game.load]);",
+    'games/moved/meta.js': "export default { id: 'moved' };",
+    'games/moved/index.js': 'export default {};',
+    'games/old/meta.js': "export default { id: 'old' };",
+  });
+  expect(JSON.parse(JSON.stringify(world.games))).toEqual([
+    ['moved', 'function'],
+    ['old', 'undefined'],
+  ]);
+});
+
+test('a bundled stylesheet is minified, and an icon arrives as text', async () => {
+  const world = await runTemp({
+    'main.js': "import css from './look.css';\nimport icon from './icon.svg';\nglobalThis.got = { css, icon };",
+    'look.css': '/* a comment */\n.tile {\n  color: #ff0000;\n  margin: 0px;\n}',
+    'icon.svg': '<svg viewBox="0 0 8 8"><rect width="8" height="8"/></svg>',
+  });
+  expect(world.got.css).toBe('.tile{color:red;margin:0}');
+  expect(world.got.icon).toBe('<svg viewBox="0 0 8 8"><rect width="8" height="8"/></svg>');
 });

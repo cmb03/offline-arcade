@@ -37,7 +37,8 @@ async function takeTurn(page, press) {
 export default {
   id: 'dominoes',
   name: 'Dominoes',
-  tile: '#pickDom',
+  category: 'cards',
+  tile: '#home [data-game="dominoes"]',
   menu: '#dmenu',
   screen: '#dom',
   start: { 1: '#dgo1', 2: '#dgo2' },

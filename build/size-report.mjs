@@ -18,7 +18,7 @@ const table = (head, rows) =>
 /** Which column of the per-game table a source file belongs in. */
 function kind(file) {
   const name = path.basename(file);
-  if (name === 'tile.html') return 'tile';
+  if (name === 'meta.js' || name === 'icon.svg') return 'tile';
   if (name.endsWith('.css')) return 'style';
   if (name.endsWith('.html')) return 'markup';
   if (name === 'engine.js') return 'engine';
@@ -77,7 +77,7 @@ ${table(['Part', 'Bytes', 'Share'], overall)}
 
 ${table(['Game', 'Home tile', 'Style', 'Markup', 'Engine', 'Other script', 'Total'], perGame)}
 
-Per-game figures are approximate for now. The source is still fragments of the original file, not separate modules: \`core/base.css\` carries a few Air Hockey rules, \`tic-tac-toe/style.css\` carries the score chips and status styles that later games reuse, and three games have no separate engine file. The numbers become exact when each game moves onto the app contract.
+Per-game figures are approximate for now. The games are still fragments of the original file, not separate modules: \`core/base.css\` carries a few Air Hockey rules, and three games have no separate engine file. "Core" is the shell's share: the new shell, the old shared code, the page skeleton and bundler overhead. The numbers become exact when each game moves onto the app contract.
 `;
 }
 

@@ -84,5 +84,5 @@ $('tResume').onclick=()=>{ac();show(null);if(!T.over&&S.tm===1&&T.turn==='O')cpu
 $('tUndo').onclick=()=>{ac();undo()};
 $('tMenuBtn').onclick=openTMenu;
 $('tHome').onclick=()=>{stopDemo();clearTimeout(T.timer);T.busy=false;scene='home';show('home')};
-$('pickTtt').onclick=()=>{ac();scene='ttt';openTMenu();tRender()};
+OPEN['tic-tac-toe']=()=>{ac();scene='ttt';openTMenu();tRender()};
 tReset();

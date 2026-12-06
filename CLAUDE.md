@@ -18,8 +18,9 @@ Read `README.md` for the pitch, `Offline Arcade Project Plan.docx` for phases an
 ```
 src/             source, joined by the build. Read src/README.md before editing.
   index.html     page skeleton and the order of every piece
-  core/          shared styles, home screen, settings, sound, effects, window.ARC
-  games/<id>/    tile.html, style.css, markup.html, engine.js, game.js
+  shell/         new code: home screen, entry point, and the bridge to the old games
+  core/          old shared code: styles, settings, sound, effects, window.ARC
+  games/<id>/    meta.js, icon.svg (new); style.css, markup.html, engine.js, game.js (old)
   fonts/         Bungee and Rubik (.woff2) and their @font-face rules
 build/           build.mjs, size-report.mjs, release.mjs, pin.mjs, budgets.mjs
 tests/           Playwright specs, one driver per game, shared helpers, a fixture arcade
@@ -29,7 +30,9 @@ docs/            size report, contract draft, font licences, screenshots
 offline-arcade.html   the released file the README links to. Changes only at a release.
 ```
 
-The source is still **fragments of the original file, not modules**. Three games and the core share one script scope. `src/README.md` lists what is still tangled. Do not assume a game folder is self-contained until step 3 is done.
+The games are still **fragments of the original file, not modules**. Three games and the core share one script scope. `src/README.md` lists what is still tangled. Do not assume a game folder is self-contained until step 3 is done.
+
+The home screen is new code. It is drawn from each game's `meta.js` and opens the old games through one bridge file, `src/shell/legacy.js`. That is the only new file allowed to touch `window.ARC`.
 
 ## Hard constraints
 
@@ -60,17 +63,17 @@ In a Claude cloud session Chromium is already installed. Elsewhere run `npx play
 
 ## Build
 
-Until step 3 is finished, the files in `src/` are pinned by hash in `tests/legacy-fragments.json`. If you change one on purpose, run `npm run pin -- --write` and commit the list with the change. When a game moves onto the contract, its entries leave the list.
+Until step 3 is finished, the old files in `src/` are pinned by hash in `tests/legacy-fragments.json`. Files that come in through a bundle are new code and are not pinned. If you change one on purpose, run `npm run pin -- --write` and commit the list with the change. When a game moves onto the contract, its entries leave the list.
 
 `build/build.mjs` expands three markers, starting from `src/index.html`:
 
 - `{{> path}}` inserts a text file without its final newline. Legacy fragments come in this way, untouched.
 - `{{base64 path}}` inserts a binary file as base64.
-- `{{bundle path}}` bundles an ES module and everything it imports into one minified script, with esbuild. Nothing in `src/` uses it yet; the shell will.
+- `{{bundle path}}` bundles an ES module and everything it imports into one minified script, with esbuild. The shell comes in this way. Inside a bundle, a `.css` file is a minified string and an `.svg` or `.html` file is plain text.
 
 The same source always gives the same bytes. Every text fragment in `src/` must end with a newline. Every file in `src/` must be used exactly once, as text or in a bundle.
 
-**How games are packed.** Bundled code may import `arcade:games`. The build writes that module from the folders it finds: `games/<id>/meta.js` is imported up front, and `games/<id>/index.js` sits behind `load()`. A game's code is in the file but runs only when the game is first opened. `tests/packaging.spec.js` proves it on `tests/fixtures/arcade`. A folder is a game when it has a `meta.js`; no shared file lists the games.
+**How games are packed.** Bundled code may import `arcade:games`. The build writes that module from the folders it finds: `games/<id>/meta.js` is imported up front, and `games/<id>/index.js` sits behind `load()`. A game's code is in the file but runs only when the game is first opened. `tests/packaging.spec.js` proves it on `tests/fixtures/arcade`. A folder is a game when it has a `meta.js`; no shared file lists the games. Until step 3 ends, a game with no `index.js` is an old game: it gets no `load()` and the shell opens it through the bridge.
 
 The build refuses a bundle that contains `<!--`, `<script`, `</script` or an unresolved `import()`, because the script is placed inline in the page.
 
@@ -83,10 +86,11 @@ Everything runs in Chromium against a fresh build opened from `file://`, in two 
 | File | What it proves |
 | --- | --- |
 | `tests/smoke.spec.js` | Each game opens from home, plays one player (move, CPU reply, undo), resumes from its menu, plays two players, and returns home with no console errors. |
+| `tests/home.spec.js` | Each category chip and the 2-player filter show the right games, filters combine, an empty result offers a way back, a filter survives a visit to a game, and nothing draws behind the home screen. |
 | `tests/offline.spec.js` | Zero requests with the network off, fonts load from the file, and a static scan finds no URL or network API. |
 | `tests/rules.spec.js` | Chess move generation matches published perft counts on five positions. Every generated Sudoku has exactly one solution, judged by an independent solver. |
 | `tests/persist.spec.js` | Settings and a Sudoku in progress survive a reload. The arcade still runs when storage throws. |
-| `tests/build.spec.js` | Legacy fragments match their pinned hashes, the build is repeatable, no trademarked game name is in it, every file in `src/` is used exactly once, sizes are inside their budgets, and an unsafe bundle is refused. |
+| `tests/build.spec.js` | Legacy fragments match their pinned hashes, the build is repeatable, no trademarked game name is in it, every file in `src/` is used exactly once, sizes are inside their budgets, an unsafe bundle is refused, an old game gets no `load()`, and bundled styles are minified. |
 | `tests/packaging.spec.js` | Opening the arcade runs no game. A game's code runs when it is first opened, once. Checked on the fixture arcade with a canary, and the canary is shown to notice a game imported up front. |
 
 Conventions:

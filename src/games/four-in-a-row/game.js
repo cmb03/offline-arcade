@@ -9,7 +9,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 
 const UNDO='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L1.5 6.5 5 10M2 6.5h7a4.5 4.5 0 010 9H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-document.querySelector('#home .card').insertAdjacentHTML('beforeend',`{{> games/four-in-a-row/tile.html}}`);
 
 document.body.insertAdjacentHTML('beforeend',`
 {{> games/four-in-a-row/markup.html}}`);
@@ -82,6 +81,6 @@ $('c4MenuBtn').onclick=openMenu;
 $('c4Home').onclick=()=>{clearTimeout(G.timer);G.demo=false;G.busy=false;A.mute(false);A.setScene('home');A.show('home')};
 $('c4HowM').onclick=$('c4RulesBtn').onclick=()=>$('c4rules').classList.remove('hide');
 $('c4RulesOk').onclick=()=>$('c4rules').classList.add('hide');
-$('pickC4').onclick=()=>{A.ac();A.setScene('c4');openMenu()};
+A.open['four-in-a-row']=()=>{A.ac();A.setScene('c4');openMenu()};
 render(false);
 })();

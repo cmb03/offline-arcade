@@ -11,7 +11,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 const UNDO='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L1.5 6.5 5 10M2 6.5h7a4.5 4.5 0 010 9H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const GLY={K:'♚︎',Q:'♛︎',R:'♜︎',B:'♝︎',N:'♞︎',P:'♟︎'};
 const NAMES={K:'king',Q:'queen',R:'rook',B:'bishop',N:'knight',P:'pawn'};
-document.querySelector('#home .card').insertAdjacentHTML('beforeend',`{{> games/chess/tile.html}}`);
 
 document.body.insertAdjacentHTML('beforeend',`
 {{> games/chess/markup.html}}`);
@@ -117,7 +116,7 @@ $('chHome').onclick=()=>{clearTimeout(G.timer);G.demo=false;G.busy=false;A.mute(
 $('choAgain').onclick=()=>start(G.mode);$('choSee').onclick=()=>$('chover').classList.add('hide');$('choMenu').onclick=()=>{G.live=false;openMenu()};
 $('chHowM').onclick=$('chRulesBtn').onclick=()=>$('chrules').classList.remove('hide');
 $('chRulesOk').onclick=()=>$('chrules').classList.add('hide');
-$('pickCh').onclick=()=>{A.ac();A.setScene('ch');openMenu()};
+A.open['chess']=()=>{A.ac();A.setScene('ch');openMenu()};
 window.addEventListener('resize',()=>{if(A.getScene()==='ch')render()});
 G.moves=legal(G.st);
 /* engine self-test hook for automated checks */

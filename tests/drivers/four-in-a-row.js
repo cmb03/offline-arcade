@@ -17,7 +17,8 @@ const EMPTY = '-'.repeat(42);
 export default {
   id: 'four-in-a-row',
   name: 'Four in a Row',
-  tile: '#pickC4',
+  category: 'board',
+  tile: '#home [data-game="four-in-a-row"]',
   menu: '#c4menu',
   screen: '#c4',
   start: { 1: '#c4go1', 2: '#c4go2' },

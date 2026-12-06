@@ -14,25 +14,44 @@ So the files here are not yet independent:
 - `core/settings.js`, `core/audio.js` and `core/ui.js` still name individual games: their demo flags and their screen ids.
 - `checkers`, `chess`, `four-in-a-row` and `sudoku` are closer to modules. Each is one self-running function that talks to the rest through `window.ARC` (see `core/arc.js`).
 
-The next step replaces `window.ARC` with a real app contract and turns each folder into a module that knows nothing about the others. Until then, treat this layout as a map of the original file.
+Step 3 replaces `window.ARC` with a real app contract and turns each folder into a module that knows nothing about the others. It is under way. Until it is done, treat the old files as a map of the original file.
+
+## Old and new, side by side
+
+Two kinds of code live here while step 3 runs:
+
+- **Old fragments**, placed by `{{> }}` exactly as they stand: `core/` and each game's `markup.html`, `style.css`, `engine.js` and `game.js`.
+- **New modules**, bundled by `{{bundle}}`: `shell/` and each game's `meta.js`.
+
+The home screen is new. It is drawn by `shell/home.js` from every game's `meta.js`. The games behind it are still old. `shell/legacy.js` is the bridge between the two, and the only new file allowed to touch `window.ARC`:
+
+- Each old game puts a function in `ARC.open` under its id. The bridge calls it when the game's tile is pressed.
+- The old screen switcher, `show()` in `core/ui.js`, reports every screen change to the bridge. The shell shows the home screen when it says `'home'` and hides it otherwise.
+
+The bridge is deleted when the last game has moved.
 
 ## Layout
 
 ```
 index.html        the page skeleton: document head, the order of every piece
 fonts/            Bungee and Rubik as .woff2, and the @font-face rules that embed them
-core/             what every game shares: base styles, the in-game furniture
-                  (hud.css), home screen, settings, sound, effects, the menu
+shell/            new code: the home screen (home.js, home.css), the entry
+                  point (main.js) and the bridge to the old games (legacy.js)
+core/             old code every game shares: base styles, the in-game
+                  furniture (hud.css), settings, sound, effects, the menu
                   helpers, and the window.ARC plug-in hook
 games/<id>/       one folder per game
-  tile.html       the game's button on the home screen
+  meta.js         what the home screen needs: name, blurb, category, players, icon
+  icon.svg        the picture on the game's home tile
   style.css       its styles
   markup.html     its screens, menus and overlays
   engine.js       rules and CPU, where the original kept them apart
   game.js         state, rendering, input and menus
 ```
 
-Air Hockey has no `style.css` of its own yet, and its script is in four files (`constants.js`, `table.js`, `game.js`, `menu.js`) because shared code sat between those parts in the original.
+Air Hockey has no `style.css` of its own yet, and its script is in four files (`constants.js`, `table.js`, `game.js`, `menu.js`) because shared code sat between those parts in the original. Four in a Row has no `icon.svg`: its `meta.js` draws the icon with a loop, which is smaller.
+
+A folder is a game when it has a `meta.js`. Nothing else lists the games. A game with no `index.js` is an old game, opened through the bridge.
 
 ## How files are joined
 
@@ -44,8 +63,8 @@ Three markers, handled by `build/build.mjs`:
 | `{{base64 path}}` | the bytes of `src/path`, base64 encoded |
 | `{{bundle path}}` | `src/path` and everything it imports, bundled into one minified script |
 
-A marker can sit on its own line or in the middle of one, and included files can include others. For example `games/chess/game.js` pulls in its own `style.css`, `tile.html`, `markup.html` and `engine.js`. Some `.html` fragments contain `${...}`: they sit inside a JavaScript template string once joined.
+A marker can sit on its own line or in the middle of one, and included files can include others. For example `games/chess/game.js` pulls in its own `style.css`, `markup.html` and `engine.js`. Some `.html` fragments contain `${...}`: they sit inside a JavaScript template string once joined.
 
-`{{bundle}}` is how the new shell and the games rebuilt on the app contract will come in. Nothing here uses it yet.
+`{{bundle}}` is how the new code comes in: today `shell/main.js` and, through it, every `meta.js`. Inside a bundle a `.css` file is imported as a minified string and an `.svg` or `.html` file as plain text.
 
 Every text fragment must end with a newline. Every file in this folder must be used exactly once, as text or in a bundle; a test fails if one is orphaned.

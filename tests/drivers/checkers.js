@@ -24,7 +24,8 @@ async function move(page, press, from) {
 export default {
   id: 'checkers',
   name: 'Checkers',
-  tile: '#pickCk',
+  category: 'board',
+  tile: '#home [data-game="checkers"]',
   menu: '#ckmenu',
   screen: '#ck',
   start: { 1: '#ckgo1', 2: '#ckgo2' },
