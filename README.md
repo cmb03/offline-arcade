@@ -44,7 +44,7 @@ npm run size      # shows where the bytes go
 
 The build is lossless: a test checks that it reproduces the original hand-written file byte for byte. Other tests open the file with the network off and fail on any request, play each game with touch and with a mouse, and check the chess and Sudoku engines against outside references. [docs/size-report.md](./docs/size-report.md) has the current size breakdown.
 
-The [project plan](./Offline%20Arcade%20Project%20Plan.docx) covers the game roadmap and the measurements still to come. A shared shell, saved games and the next 23 games are planned work, not features of this build.
+The [project plan](./docs/Offline%20Arcade%20Project%20Plan.docx) covers the game roadmap and the measurements still to come. A shared shell, saved games and the next 23 games are planned work, not features of this build.
 
 ## Credits and licence
 

@@ -2,7 +2,7 @@
 
 A library of classic games that ships as **one HTML file**. Someone downloads it once and plays on a plane: no app, no login, no server, no network. The owner is CB. This is also a portfolio project, so the code and the commit history are part of the product.
 
-Read `README.md` for the pitch, `Offline Arcade Project Plan.docx` for phases and budgets, and [issue #1](https://github.com/cmb03/offline-arcade/issues/1) for the game backlog.
+Read `README.md` for the pitch, `docs/Offline Arcade Project Plan.docx` for phases and budgets, and [issue #1](https://github.com/cmb03/offline-arcade/issues/1) for the game backlog.
 
 ## Where things stand
 
