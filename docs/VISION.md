@@ -61,4 +61,4 @@ Open questions the project intends to answer:
 
 ## Where it stands
 
-Seven games in a 204 KB file: Air Hockey, Tic Tac Toe, Dominoes, Checkers, Chess, Four in a Row and Sudoku. The targets above are goals, not results. See the [README](./README.md) to play, the [project plan](./Offline%20Arcade%20Project%20Plan.docx) for phases and budgets, and the [game backlog](https://github.com/cmb03/offline-arcade/issues/1) for what's next.
+Seven games in a 204 KB file: Air Hockey, Tic Tac Toe, Dominoes, Checkers, Chess, Four in a Row and Sudoku. The targets above are goals, not results. See the [README](../README.md) to play, the [project plan](./Offline%20Arcade%20Project%20Plan.docx) for phases and budgets, and the [game backlog](https://github.com/cmb03/offline-arcade/issues/1) for what's next.
