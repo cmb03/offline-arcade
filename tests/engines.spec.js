@@ -10,6 +10,7 @@ import * as ticTacToe from '../src/games/tic-tac-toe/engine.js';
 import * as sudoku from '../src/games/sudoku/engine.js';
 import * as dominoes from '../src/games/dominoes/engine.js';
 import * as hockey from '../src/games/air-hockey/engine.js';
+import * as checkers from '../src/games/checkers/engine.js';
 import { diceFor } from './support/dominoes-deck.js';
 import { solve as judge, isConsistent } from './support/sudoku-solver.js';
 
@@ -942,5 +943,226 @@ test.describe('Air Hockey', () => {
     expect(hockey.recordLine({ w: 1, l: 1 })).toBe('Your record vs CPU: 1 win, 1 loss');
     expect(hockey.recordLine({ w: 0, l: 2 })).toBe('Your record vs CPU: 0 wins, 2 losses');
     expect(hockey.recordLine({ w: 3, l: 0 })).toBe('Your record vs CPU: 3 wins, 0 losses');
+  });
+});
+
+test.describe('Checkers', () => {
+  const { start, count, moves, apply, choose } = checkers;
+  /**
+   * A board from a picture: eight rows of eight, top row first. "b" is a
+   * blue man and "B" a blue king, "r" and "R" are red, "." is empty. Squares
+   * are numbered row by row from the top left, 0 to 63. Blue moves up.
+   */
+  const at = (...rows) => rows.join('').split('').map((ch) => ({ b: 1, B: 2, r: -1, R: -2 })[ch] ?? 0);
+  const EMPTY = Array(8).fill('........');
+  /** A board with the pieces named: { 44: 'b', 35: 'r' }. */
+  const put = (pieces) => {
+    const board = at(...EMPTY);
+    for (const [square, ch] of Object.entries(pieces)) board[square] = { b: 1, B: 2, r: -1, R: -2 }[ch];
+    return board;
+  };
+  /** A list of moves as text, in order: "44-35" for a step, "44x26x12" for a run of jumps, "+" when it ends in a crown. */
+  const told = (list) => list.map((move) => move.path.join(move.caps.length ? 'x' : '-') + (move.crown ? '+' : ''));
+
+  test('the engine imports nothing', () => {
+    expect(fs.readFileSync(path.join(games, 'checkers', 'engine.js'), 'utf8')).not.toMatch(/^\s*import\b|\bimport\s*\(/m);
+  });
+
+  test('each side starts with twelve men on the dark squares of its own three rows', () => {
+    expect(start()).toEqual(at('.r.r.r.r', 'r.r.r.r.', '.r.r.r.r', '........', '........', 'b.b.b.b.', '.b.b.b.b', 'b.b.b.b.'));
+    expect(count(start(), 1)).toBe(12);
+    expect(count(start(), -1)).toBe(12);
+    // Each side has seven first moves, all of them plain steps.
+    expect(told(moves(start(), 1, true))).toEqual(['40-33', '42-33', '42-35', '44-35', '44-37', '46-37', '46-39']);
+    expect(told(moves(start(), -1, true))).toEqual(['17-24', '17-26', '19-26', '19-28', '21-28', '21-30', '23-30']);
+  });
+
+  test('a man steps forward only, a king steps every way, and nobody leaves the board or lands on a piece', () => {
+    expect(told(moves(put({ 28: 'b' }), 1, true))).toEqual(['28-19', '28-21']);
+    expect(told(moves(put({ 28: 'r' }), -1, true))).toEqual(['28-35', '28-37']);
+    expect(told(moves(put({ 28: 'B' }), 1, true))).toEqual(['28-19', '28-21', '28-35', '28-37']);
+    expect(told(moves(put({ 28: 'R' }), -1, true))).toEqual(['28-19', '28-21', '28-35', '28-37']);
+    // At the edge there is one way to go. A square with a piece on it, of either colour, is closed.
+    expect(told(moves(put({ 24: 'b' }), 1, true))).toEqual(['24-17']);
+    expect(told(moves(put({ 28: 'b', 19: 'b', 21: 'r', 14: 'r' }), 1, true))).toEqual(['19-10', '19-12']);
+    // Only the side asked for moves.
+    expect(told(moves(put({ 28: 'b', 3: 'r' }), -1, true))).toEqual(['3-10', '3-12']);
+  });
+
+  test('a piece jumps a piece of the other colour onto the empty square behind it', () => {
+    expect(moves(put({ 33: 'b', 26: 'r' }), 1, true)).toEqual([{ path: [33, 19], caps: [26], crown: false }]);
+    expect(told(moves(put({ 30: 'r', 37: 'b' }), -1, true))).toEqual(['30x44']);
+    // Not over its own colour, not when the square behind is taken, and not off the board.
+    expect(told(moves(put({ 33: 'b', 26: 'b' }), 1, true))).toEqual(['26-17', '26-19', '33-24']);
+    expect(told(moves(put({ 33: 'b', 26: 'r', 19: 'r' }), 1, true))).toEqual(['33-24']);
+    expect(told(moves(put({ 25: 'b', 16: 'r' }), 1, true))).toEqual(['25-18']);
+    // A man does not jump backward. A king does.
+    expect(told(moves(put({ 19: 'b', 26: 'r' }), 1, true))).toEqual(['19-10', '19-12']);
+    expect(told(moves(put({ 19: 'B', 26: 'r' }), 1, true))).toEqual(['19x33']);
+  });
+
+  test('with Must jump a side that can take has to; without it, it may step past', () => {
+    const board = put({ 33: 'b', 26: 'r', 46: 'b' });
+    expect(told(moves(board, 1, true))).toEqual(['33x19']);
+    expect(told(moves(board, 1, false))).toEqual(['33x19', '33-24', '46-37', '46-39']);
+    // With nothing to take, the rule changes nothing.
+    expect(moves(start(), 1, false)).toEqual(moves(start(), 1, true));
+  });
+
+  test('a jump that lands where another is possible carries on, and the whole run is one move', () => {
+    expect(moves(put({ 44: 'b', 35: 'r', 19: 'r' }), 1, true)).toEqual([{ path: [44, 26, 12], caps: [35, 19], crown: false }]);
+    // Where the run can go two ways, each way is a move. Stopping half way is not.
+    expect(told(moves(put({ 44: 'b', 35: 'r', 19: 'r', 17: 'r' }), 1, true))).toEqual(['44x26x8', '44x26x12']);
+    // Three in a row, by red.
+    expect(told(moves(put({ 3: 'r', 12: 'b', 28: 'b', 44: 'b' }), -1, true))).toEqual(['3x21x35x53']);
+  });
+
+  test('a man that reaches the far row is crowned, and that ends its move', () => {
+    expect(told(moves(put({ 10: 'b' }), 1, true))).toEqual(['10-1+', '10-3+']);
+    expect(told(moves(put({ 49: 'r' }), -1, true))).toEqual(['49-56+', '49-58+']);
+    // Crowned by a jump. As a king it could take the piece on 12 next, but the move is over.
+    expect(moves(put({ 17: 'b', 10: 'r', 12: 'r' }), 1, true)).toEqual([{ path: [17, 3], caps: [10], crown: true }]);
+    // A king on the far row is a king already.
+    expect(told(moves(put({ 10: 'B' }), 1, true))).toEqual(['10-1', '10-3', '10-17', '10-19']);
+  });
+
+  test("a king's run may come back to where it began, and takes no piece twice", () => {
+    const list = moves(put({ 44: 'B', 35: 'r', 19: 'r', 21: 'r', 37: 'r' }), 1, true);
+    expect(told(list)).toEqual(['44x26x12x30x44', '44x30x12x26x44']);
+    expect(list[0].caps).toEqual([35, 19, 21, 37]);
+    expect(list[1].caps).toEqual([37, 21, 19, 35]);
+    // With one piece in the ring only, the king takes it and stops: it does not jump it again on the way back.
+    expect(told(moves(put({ 44: 'B', 35: 'r' }), 1, true))).toEqual(['44x26']);
+  });
+
+  test('a move lifts the piece, removes what it took and crowns it, and leaves the board it was given alone', () => {
+    const board = put({ 44: 'b', 35: 'r', 19: 'r', 60: 'b' });
+    const before = board.slice();
+    const [run] = moves(board, 1, true);
+    expect(apply(board, run)).toEqual(put({ 12: 'b', 60: 'b' }));
+    expect(board).toEqual(before);
+    const [crowning] = moves(put({ 17: 'b', 10: 'r' }), 1, true);
+    expect(apply(put({ 17: 'b', 10: 'r' }), crowning)).toEqual(put({ 3: 'B' }));
+    const [down] = moves(put({ 49: 'r' }), -1, true);
+    expect(apply(put({ 49: 'r' }), down)).toEqual(put({ 56: 'R' }));
+    // A king that moves stays a king.
+    expect(apply(put({ 28: 'R' }), { path: [28, 19], caps: [], crown: false })).toEqual(put({ 19: 'R' }));
+  });
+
+  test('a side with no pieces, or with none that can move, has no moves', () => {
+    expect(moves(put({ 28: 'r' }), 1, true)).toEqual([]);
+    // Blue's man is at the edge. The square ahead is taken and so is the one behind that.
+    const stuck = put({ 24: 'b', 17: 'r', 10: 'r' });
+    expect(moves(stuck, 1, true)).toEqual([]);
+    expect(moves(stuck, 1, false)).toEqual([]);
+    expect(count(stuck, 1)).toBe(1);
+    expect(count(stuck, -1)).toBe(2);
+    expect(choose(stuck, 1, 2, true)).toBeNull();
+  });
+
+  for (const [level, name] of ['Easy', 'Medium', 'Hard'].entries()) {
+    test(`${name} takes the last piece when it can, whatever the dice say`, () => {
+      // Must jump is off, so stepping away is allowed. Taking wins the game.
+      const board = put({ 33: 'b', 26: 'r', 46: 'b', 60: 'b' });
+      for (const dice of [0, 0.5, 0.999]) expect(told([choose(board, 1, level, false, () => dice)])).toEqual(['33x19']);
+      // The same for red.
+      expect(told([choose(put({ 30: 'r', 37: 'b', 1: 'r' }), -1, level, false, () => 0.999)])).toEqual(['30x44']);
+    });
+  }
+
+  test('Medium and Hard do not step where they will be taken for nothing; Easy does not look that far', () => {
+    // Blue's one man may step to 35, where red takes it, or to 37, where red cannot.
+    const board = put({ 44: 'b', 26: 'r' });
+    expect(told(moves(board, 1, true))).toEqual(['44-35', '44-37']);
+    for (const level of [1, 2]) for (const dice of [0, 0.999]) expect(told([choose(board, 1, level, true, () => dice)])).toEqual(['44-37']);
+    // To Easy the two steps look the same, so the dice choose: one roll for each move, in order.
+    const rolls = (...list) => () => list.shift();
+    expect(told([choose(board, 1, 0, true, rolls(0.9, 0.1))])).toEqual(['44-35']);
+    expect(told([choose(board, 1, 0, true, rolls(0.1, 0.9))])).toEqual(['44-37']);
+  });
+
+  test('a king that lands on the far row in a run of jumps is not crowned again and goes on jumping', () => {
+    // The blue king jumps up to the top row at 3, then back down to 21.
+    expect(told(moves(put({ 35: 'B', 26: 'r', 10: 'r', 12: 'r' }), 1, true))).toEqual(['35x17x3x21']);
+    // A man on the same run is crowned at 3, and that ends its move.
+    expect(told(moves(put({ 21: 'b', 12: 'r', 10: 'r' }), 1, true))).toEqual(['21x3+']);
+  });
+
+  // Positions met in play, and the move the released file's computer chose in each, with the dice at nothing.
+  // Between them they tell apart a search that looks too far or not far enough at either level, that judges
+  // the board for one side only, that forgets Must jump, or that mixes up what each part of a position is worth.
+  const CHOSEN = [
+    ['.....................b....B.............b.b..........R.R........', -1, 2, true, '55-46', true],
+    ['.r.r.r.rb.r...r........bb.....r....b.r......b....b.b...b..b.b.b.', -1, 2, true, '14-21', true],
+    ['.B...r...............r....r...r........rb........b...b..b.b.....', -1, 1, true, '21-28', false],
+    ['.B..........b.............b........b.............R......b.......', -1, 1, false, '49-40', false],
+    ['..........B.............b...b.r...........b.b......b...b....b...', -1, 1, true, '30-39', false],
+    ['...r...r..r...r...........r.................r....r...b.r......R.', -1, 2, true, '10-17', false],
+  ];
+
+  test('the computer chooses the move the released file chose, in positions from real play', () => {
+    for (const [picture, side, level, must, move] of CHOSEN) {
+      const board = at(...picture.match(/.{8}/g));
+      expect(`${picture} ${told([choose(board, side, level, must, () => 0)])}`).toBe(`${picture} ${move}`);
+    }
+  });
+
+  test('at Hard the dice can hardly move the choice: even when they favour every other move', () => {
+    for (const [picture, side, level, must, move, steady] of CHOSEN) {
+      if (!steady) continue;
+      const board = at(...picture.match(/.{8}/g));
+      // One roll for each move, in the order they are listed: nothing for the chosen move, nearly all for the rest.
+      const best = told(moves(board, side, must)).indexOf(move);
+      let roll = 0;
+      const against = () => (roll++ === best ? 0 : 0.999);
+      expect(told([choose(board, side, level, must, against)])).toEqual([move]);
+    }
+  });
+
+  test('the computer against itself plays whole games by the rules', () => {
+    let seed = 7;
+    const dice = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const faults = [];
+    let finished = 0;
+    let taken = 0;
+    let crowned = 0;
+    for (let game = 0; game < 32; game++) {
+      const must = game % 2 === 0;
+      // Mostly Easy against Easy, which is quick. Two games are Medium's.
+      const level = game < 2 ? 1 : 0;
+      let board = start();
+      let side = 1;
+      for (let ply = 0; ply < 300; ply++) {
+        const list = moves(board, side, must);
+        if (!list.length) {
+          finished++;
+          break;
+        }
+        const move = choose(board, side, level, must, dice);
+        const next = apply(board, move);
+        const fault = (what) => faults.push(`game ${game}, move ${ply}: ${what}`);
+        if (!list.some((other) => other.path.join() === move.path.join())) fault('not a legal move');
+        // The other side lost exactly what was taken, and the mover lost nothing.
+        if (count(next, -side) !== count(board, -side) - move.caps.length) fault('the wrong number of pieces went');
+        if (count(next, side) !== count(board, side)) fault('the mover lost a piece');
+        // Pieces stand on dark squares only, and no man is left standing on the far row.
+        if (next.some((piece, i) => piece && ((i >> 3) + (i & 7)) % 2 === 0)) fault('a piece on a light square');
+        if (next.slice(0, 8).includes(1) || next.slice(56).includes(-1)) fault('a man on the far row');
+        // A move that takes passes over each piece it takes, and each was the other side's.
+        move.caps.forEach((square, k) => {
+          if (board[square] * side >= 0 || square !== (move.path[k] + move.path[k + 1]) / 2) fault('took a piece it did not jump');
+        });
+        if (must && !move.caps.length && list.some((other) => other.caps.length)) fault('stepped when it had to jump');
+        taken += move.caps.length;
+        if (move.crown) crowned++;
+        board = next;
+        side = -side;
+      }
+    }
+    expect(faults).toEqual([]);
+    // Most games reach an end, and the games had jumps and kings in them.
+    expect(finished).toBeGreaterThan(16);
+    expect(taken).toBeGreaterThan(300);
+    expect(crowned).toBeGreaterThan(30);
   });
 });

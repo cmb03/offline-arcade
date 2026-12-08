@@ -6,6 +6,7 @@ import ticTacToe from './drivers/tic-tac-toe.js';
 import fourInARow from './drivers/four-in-a-row.js';
 import dominoes from './drivers/dominoes.js';
 import airHockey from './drivers/air-hockey.js';
+import checkers from './drivers/checkers.js';
 
 test('settings survive a reload', async ({ page, arcade, press }) => {
   await press(ticTacToe.tile);
@@ -108,6 +109,42 @@ test('Air Hockey settings and the record against the computer, saved by an earli
   await expect(page.locator(airHockey.option('level', 1))).toHaveClass(/\bon\b/);
   await expect(page.locator(airHockey.option('powers', 0))).toHaveClass(/\bon\b/);
   await expect(page.locator(airHockey.record)).toHaveText('');
+});
+
+test('Checkers settings saved by an earlier file are still the ones chosen, and are kept the way that file kept them', async ({ page, arcade, press }) => {
+  // The released file keeps the CPU level as a position, and Must jump as 1 for on and 0 for off.
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('tth-set')));
+  await page.evaluate(() => localStorage.setItem('tth-set', JSON.stringify({ ckl: 2, ckf: 0 })));
+  await page.reload();
+  await press(checkers.tile);
+  await expect(page.locator(checkers.option('level', 2))).toHaveClass(/\bon\b/);
+  await expect(page.locator(checkers.option('must', 1))).toHaveText('Off');
+  await expect(page.locator(checkers.option('must', 1))).toHaveClass(/\bon\b/);
+  // The game is played that way: a jump is on offer, and nothing has to take it.
+  await press(checkers.start[2]);
+  await checkers.play(page, press, 42, 33);
+  await checkers.play(page, press, 19, 26);
+  expect(await checkers.glowing(page)).toEqual([]);
+  await checkers.toMenu(page, press);
+
+  await press(checkers.option('must', 0));
+  await press(checkers.option('level', 0));
+  expect(await kept()).toMatchObject({ ckl: 0, ckf: 1 });
+  await page.reload();
+  await press(checkers.tile);
+  await expect(page.locator(checkers.option('level', 0))).toHaveClass(/\bon\b/);
+  await expect(page.locator(checkers.option('must', 0))).toHaveClass(/\bon\b/);
+  await press(checkers.start[2]);
+  await checkers.play(page, press, 42, 33);
+  await checkers.play(page, press, 19, 26);
+  expect(await checkers.glowing(page)).toEqual([33]);
+
+  // A file with nothing kept starts where the released file does: Medium, with Must jump on.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await press(checkers.tile);
+  await expect(page.locator(checkers.option('level', 1))).toHaveClass(/\bon\b/);
+  await expect(page.locator(checkers.option('must', 0))).toHaveClass(/\bon\b/);
 });
 
 test('a Sudoku in progress survives a reload', async ({ page, arcade, press }) => {

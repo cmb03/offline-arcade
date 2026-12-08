@@ -1,24 +1,135 @@
-#ck{position:fixed;inset:0;z-index:6;background:#241631;overflow-y:auto;touch-action:pan-y}
-.ck-wrap{max-width:560px;min-height:100%;margin:0 auto;padding:12px 14px 24px;display:flex;flex-direction:column;justify-content:center;gap:12px}
-.ck-wrap .tt-score{margin:0 auto}
-#ckmenu,#ckover{z-index:7}#ckrules{z-index:8}
-.ck-frame{background:linear-gradient(#ff8c2e,#e86300);border:4px solid #2a1a10;border-radius:22px;padding:9px;box-shadow:0 8px 0 #c24e00,0 20px 40px rgba(0,0,0,.4);width:min(100%,58vh,520px);margin:0 auto}
-.ck-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border:3px solid #2a1a10;border-radius:8px;overflow:hidden}
-.ck-q{position:relative;aspect-ratio:1;border:0;padding:0;margin:0;background:#fff3dc;touch-action:manipulation}
-.ck-q.dk{background:#2a6b66;cursor:pointer}
-.ck-q.last{background:#4f8a62}
-.ck-q.tg::after{content:"";position:absolute;inset:33%;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 3px #2a1a10;animation:ckpulse .9s ease-in-out infinite}
-@keyframes ckpulse{50%{transform:scale(.8)}}
-.ck-q:focus-visible{outline:3px solid #ffd23f;outline-offset:-3px}
-.ck-p{position:absolute;inset:10%;border-radius:50%;border:3px solid #2a1a10;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 3px 0 rgba(0,0,0,.35);transition:transform .15s;pointer-events:none}
-.ck-p.b{background:radial-gradient(circle at 35% 30%,#7fb0ff,#1f6fff 60%,#0b3fae)}
-.ck-p.r{background:radial-gradient(circle at 35% 30%,#ff9fb0,#ff2d55 60%,#b3123a)}
-.ck-p::before{content:"";position:absolute;inset:17%;border-radius:50%;border:2px solid rgba(255,255,255,.45)}
-.ck-p.k::after{content:"";position:absolute;inset:27% 22% 30%;background:#ffd23f;clip-path:polygon(0 100%,0 20%,25% 55%,50% 0,75% 55%,100% 20%,100% 100%)}
-.ck-p.sel{transform:translateY(-4px) scale(1.07);box-shadow:0 0 0 4px #ffd23f,inset 0 -5px 0 rgba(0,0,0,.25),0 6px 0 rgba(0,0,0,.35)}
-.ck-p.can{box-shadow:0 0 0 3px #ffd23f,inset 0 -5px 0 rgba(0,0,0,.25)}
-.ck-p.gone{opacity:.3}
-#ckStat{display:inline-block;padding:7px 18px;border-radius:999px;border:3px solid #2a1a10;font:400 clamp(16px,4.6vw,20px)/1.2 Bungee,Impact,system-ui;color:#fff;box-shadow:0 4px 0 #2a1a10;background:#1f6fff}
-.ck-wrap .tt-stat{margin-top:4px}.ck-wrap .hint{margin:0}
-.ck-mid{font:700 14px Rubik,system-ui;color:#2a1a10;cursor:pointer;touch-action:manipulation}
-@media (prefers-reduced-motion:reduce){.ck-q.tg::after{animation:none}}
+/* Checkers. The build nests every rule here under the game's own element,
+   which "&" stands for. The score chips, the status line and the hint use
+   the shared look in src/core. */
+& {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tt-score {
+  margin: 0 auto;
+}
+.tt-stat {
+  margin-top: 4px;
+}
+.hint {
+  margin: 0;
+}
+/* The Rules button, between the two counts. */
+.mid {
+  font: 700 14px Rubik, system-ui;
+  color: #2a1a10;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.rim {
+  width: min(100%, 58vh, 520px);
+  margin: 0 auto;
+  padding: 9px;
+  border: 4px solid #2a1a10;
+  border-radius: 22px;
+  background: linear-gradient(#ff8c2e, #e86300);
+  box-shadow: 0 8px 0 #c24e00, 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+.squares {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 3px solid #2a1a10;
+  border-radius: 8px;
+}
+.sq {
+  position: relative;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #fff3dc;
+  touch-action: manipulation;
+}
+.sq.dark {
+  background: #2a6b66;
+  cursor: pointer;
+}
+/* The squares the newest move passed over. */
+.sq.trail {
+  background: #4f8a62;
+}
+/* Where the piece in hand may go. */
+.sq.to::after {
+  content: "";
+  position: absolute;
+  inset: 33%;
+  border-radius: 50%;
+  background: #ffd23f;
+  box-shadow: 0 0 0 3px #2a1a10;
+  animation: checkers-pulse 0.9s ease-in-out infinite;
+}
+@keyframes checkers-pulse {
+  50% {
+    transform: scale(0.8);
+  }
+}
+.sq:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: -3px;
+}
+.piece {
+  position: absolute;
+  inset: 10%;
+  border: 3px solid #2a1a10;
+  border-radius: 50%;
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.25), 0 3px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s;
+  pointer-events: none;
+}
+.piece.blue {
+  background: radial-gradient(circle at 35% 30%, #7fb0ff, #1f6fff 60%, #0b3fae);
+}
+.piece.red {
+  background: radial-gradient(circle at 35% 30%, #ff9fb0, #ff2d55 60%, #b3123a);
+}
+.piece::before {
+  content: "";
+  position: absolute;
+  inset: 17%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+}
+/* A king wears a crown. */
+.piece.king::after {
+  content: "";
+  position: absolute;
+  inset: 27% 22% 30%;
+  background: #ffd23f;
+  clip-path: polygon(0 100%, 0 20%, 25% 55%, 50% 0, 75% 55%, 100% 20%, 100% 100%);
+}
+/* The piece in hand. */
+.piece.picked {
+  transform: translateY(-4px) scale(1.07);
+  box-shadow: 0 0 0 4px #ffd23f, inset 0 -5px 0 rgba(0, 0, 0, 0.25), 0 6px 0 rgba(0, 0, 0, 0.35);
+}
+/* A piece that has to jump. */
+.piece.can {
+  box-shadow: 0 0 0 3px #ffd23f, inset 0 -5px 0 rgba(0, 0, 0, 0.25);
+}
+/* A piece taken part-way through a run of jumps. */
+.piece.gone {
+  opacity: 0.3;
+}
+.status {
+  display: inline-block;
+  padding: 7px 18px;
+  border: 3px solid #2a1a10;
+  border-radius: 999px;
+  background: #1f6fff;
+  box-shadow: 0 4px 0 #2a1a10;
+  font: 400 clamp(16px, 4.6vw, 20px) / 1.2 Bungee, Impact, system-ui;
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sq.to::after {
+    animation: none;
+  }
+}

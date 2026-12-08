@@ -12,7 +12,6 @@
 // The old menus tidy away anything else that is open, so toMenu is safe from
 // any screen.
 const OLD = {
-  checkers: { menu: 'ckmenu', resume: 'ckResume', home: 'ckHome', toMenu: 'ckMenuBtn', close: { ckrules: 'ckRulesOk', ckover: 'ckoMenu' } },
   chess: { menu: 'chmenu', resume: 'chResume', home: 'chHome', toMenu: 'chMenuBtn', close: { chrules: 'chRulesOk', chpromo: 'chPromoX', chover: 'choMenu' } },
 };
 
@@ -93,11 +92,13 @@ const OLD_KEYS = {
   'air-hockey.level': 'diff',
   'air-hockey.target': 'target',
   'air-hockey.powers': 'pow',
+  'checkers.level': 'ckl',
+  'checkers.must': 'ckf',
 };
 const stored = (key) => OLD_KEYS[key] ?? key;
 // Options the released file stored as something other than the position of
 // the choice: a switch kept the other way up, and a score kept as the number.
-const OLD_VALUES = { 'sudoku.mistakes': [1, 0], 'dominoes.target': [50, 100, 150], 'air-hockey.target': [5, 7, 11], 'air-hockey.powers': [1, 0] };
+const OLD_VALUES = { 'sudoku.mistakes': [1, 0], 'dominoes.target': [50, 100, 150], 'air-hockey.target': [5, 7, 11], 'air-hockey.powers': [1, 0], 'checkers.must': [1, 0] };
 
 // What the released file keeps in a record of its own, beside the settings:
 // the wins and losses against the computer at Air Hockey, as { w, l }.

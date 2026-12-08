@@ -111,10 +111,12 @@ export function rulesCard(app, act) {
  *   picture       small drawings in a row, as SVG text
  *   score         a quiet line: the running score
  *   note          a closing line, in green
- * act(name): 'start' for the first button, or 'menu'. `next` is what the
- * first button says, in place of "New game".
+ *   look          the words on a button that puts the card away, so the
+ *                 player can look at how the game ended: "See the board"
+ * act(name): 'start' for the first button, 'look', or 'menu'. `next` is what
+ * the first button says, in place of "New game".
  */
-export function resultCard(app, { title, color, text, figure, points, picture, score, note }, act, next = `New ${app.noun ?? 'game'}`) {
+export function resultCard(app, { title, color, text, figure, points, picture, score, note, look }, act, next = `New ${app.noun ?? 'game'}`) {
   const card = el(`
     <div class="ov app-result"><div class="card">
       <h2${color ? ` style="color:${color}"` : ''}>${title}</h2>
@@ -124,7 +126,7 @@ export function resultCard(app, { title, color, text, figure, points, picture, s
       ${picture == null ? '' : `<div class="app-picture">${picture}</div>`}
       ${score == null ? '' : `<p class="sub">${score}</p>`}
       ${note == null ? '' : `<p class="app-note">${note}</p>`}
-      <div class="stack"><button class="btn" data-act="start">${next}</button><button class="btn bw" data-act="menu">Menu</button></div>
+      <div class="stack"><button class="btn" data-act="start">${next}</button>${look ? `<button class="btn bw" data-act="look">${look}</button>` : ''}<button class="btn bw" data-act="menu">Menu</button></div>
     </div></div>`);
   wire(card, act);
   return card;

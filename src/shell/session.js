@@ -93,16 +93,28 @@ export function createSession(parent, kit, settings, show) {
   };
 
   const host = createHost(parent, kit, {
-    changed: () => bar?.undo(host.canUndo()),
+    changed: () => {
+      // A finished game that the player looked at and then took a move back
+      // in has something to save again: it is in play once more.
+      if (over && !result && host.saved(game.meta.id)) over = false;
+      bar?.undo(host.canUndo());
+    },
     rules: () => openRules(),
     pause: () => pause(),
-    round: (what, next) => put(() => resultCard(app, what, (name) => (name === 'menu' ? toMenu() : answer(next)), 'Next round')),
+    // A round's card always waits for an answer, so it has no button to put it away.
+    round: (what, next) => put(() => resultCard(app, { ...what, look: null }, (name) => (name === 'menu' ? toMenu() : answer(next)), 'Next round')),
     pass: (who, ready) => put(() => passCard(who, () => answer(ready))),
     end: (what) => {
       over = true;
       result?.remove();
-      // "New game" starts one with the same number of people.
-      result = resultCard(app, what, (name) => (name === 'menu' ? toMenu() : act('start', opts.humans)));
+      // "New game" starts one with the same number of people. A game may
+      // also offer a look at how it ended: the card goes and the game stays.
+      result = resultCard(app, what, (name) => {
+        if (name === 'menu') return toMenu();
+        if (name === 'start') return act('start', opts.humans);
+        result.remove();
+        result = null;
+      });
       parent.append(result);
     },
     gone: leave,

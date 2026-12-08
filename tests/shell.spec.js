@@ -400,6 +400,9 @@ test('a round that ends gets the result card with Next round, and the game carri
   await expect(page.locator(turns.result.score)).toHaveText('Three to nil');
   await expect(page.locator(turns.result.note)).toHaveCount(0);
   await expect(page.locator(turns.result.again)).toHaveText('Next round');
+  // A round's card waits for an answer. The fixture asks for a button that would put it away, and gets none.
+  await expect(page.locator(turns.result.look)).toHaveCount(0);
+  await expect(page.locator(`${turns.result.card} button`)).toHaveText(['Next round', 'Menu']);
   // The game waits behind it.
   const ticks = await turns.ticks(page);
   await page.clock.runFor(2000);
@@ -437,6 +440,60 @@ test('the card for a game that is over shows only what the game gave it', async 
   await expect(page.locator(turns.result.picture)).toHaveCount(0);
   await expect(page.locator(`${turns.result.card} .app-picture`)).toHaveCount(0);
   await expect(page.locator(`${turns.result.card} .sub`)).toHaveCount(1);
+  await expect(page.locator(turns.result.look)).toHaveCount(0);
+  await expect(page.locator(`${turns.result.card} button`)).toHaveText(['New game', 'Menu']);
+});
+
+test('a game can offer a look at how it ended: the card goes, the game stays, and a move taken back puts it in play again', async ({ page, arcade, press }) => {
+  await press(turns.tile);
+  await press(turns.option('wild', 1));
+  await press(turns.start[1]);
+  await fill(page, press);
+  await expect(page.locator(turns.result.card)).toBeVisible();
+  await expect(page.locator(`${turns.result.card} button`)).toHaveText(['New game', 'See the row', 'Menu']);
+
+  // The card goes and the finished game is there to look at. It is still over: nothing to resume.
+  await press(turns.result.look);
+  await expect(page.locator(turns.result.card)).toHaveCount(0);
+  await expect(page.locator(turns.root)).toBeVisible();
+  await expect(page.locator(turns.status)).toHaveText('Full');
+  expect(await turns.cells(page)).toBe('PRPRP');
+  await turns.toMenu(page, press);
+  await expect(page.locator(turns.menu)).toBeVisible();
+  await expect(page.locator(turns.resume)).toBeHidden();
+
+  // Looked at again, with the last move taken back: the game is in play, and the menu offers it.
+  await press(turns.start[1]);
+  await fill(page, press);
+  await press(turns.result.look);
+  await expect(page.locator(turns.undo)).toBeEnabled();
+  await press(turns.undo);
+  expect(await turns.cells(page)).toBe('PRPR-');
+  await expect(page.locator(turns.result.card)).toHaveCount(0);
+  // In play again, so the menu holds it where it is, as it holds any game in play, rather than starting it again from its save.
+  await expect.poll(() => turns.ticks(page)).toBeGreaterThan(5);
+  const ticks = await turns.ticks(page);
+  await turns.toMenu(page, press);
+  await expect(page.locator(turns.resume)).toBeVisible();
+  await press(turns.resume);
+  expect(await turns.ticks(page)).toBeGreaterThanOrEqual(ticks);
+  await turns.toMenu(page, press);
+  await press(turns.home);
+  await expect(page.locator(home.waiting)).toHaveText([turns.name]);
+  await press(home.again({ id: 'turns' }));
+  expect(await turns.cells(page)).toBe('PRPR-');
+
+  // Ended a second time, it gets its card again. Back from a game being looked at goes to the menu.
+  await press(turns.cell(4));
+  await expect(page.locator(turns.result.card)).toBeVisible();
+  await expect(page.locator(turns.result.card)).toHaveCount(1);
+  await press(turns.result.look);
+  await page.goBack();
+  await expect(page.locator(turns.menu)).toBeVisible();
+  await expect(page.locator(turns.resume)).toBeHidden();
+  await page.goBack();
+  await expect(page.locator(home.screen)).toBeVisible();
+  await expect(page.locator(home.unfinished)).toBeHidden();
 });
 
 test('a demo is never covered by a card', async ({ page, arcade, press }) => {

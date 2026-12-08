@@ -77,7 +77,7 @@ ${table(['Part', 'Bytes', 'Share'], overall)}
 
 ${table(['Game', 'Home tile', 'Style', 'Markup', 'Engine', 'Other script', 'Total'], perGame)}
 
-Per-game figures are approximate for the two games that are still fragments of the original file. A game's figure becomes exact when it moves onto the app contract. Four in a Row, Tic Tac Toe, Sudoku, Dominoes and Air Hockey have; for a moved game, "Other script" is its \`index.js\` and "Markup" is nothing, because it builds its own screen. "Core" is the shell's share: the new shell, the old shared code, the page skeleton and bundler overhead.
+The figure for Chess is approximate, because it is still a fragment of the original file. A game's figure becomes exact when it moves onto the app contract. The other six have; for a moved game, "Other script" is its \`index.js\` and "Markup" is nothing, because it builds its own screen. "Core" is the shell's share: the new shell, the old shared code, the page skeleton and bundler overhead.
 `;
 }
 
