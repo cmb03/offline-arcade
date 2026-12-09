@@ -324,12 +324,9 @@ test('two people: a mate ends the game, the board can be looked at, and Undo put
   expect(await game.board(page)).toBe(ended);
   expect(await game.checked(page)).toBe(game.at('e1'));
   await expect(page.locator(game.hint)).toHaveText(OVER);
-  // The game is over, so a tap moves nothing, not even a piece that would have moves.
+  // The game is over, so a tap moves nothing.
   await tap(press, 'e1');
   expect(await game.picked(page)).toBe(-1);
-  await tap(press, 'd2');
-  expect(await game.picked(page)).toBe(-1);
-  expect(await game.targets(page)).toEqual([]);
 
   // Undo takes back the mate, and the game is on again with Black to move.
   await press(game.undo);
@@ -451,6 +448,10 @@ test('a draw: the same position three times', async ({ page, arcade, press }) =>
   // Moves taken back no longer count. Back four moves, the last round is played again, and only its last move
   // makes a third time.
   await press(game.result.look);
+  // A draw leaves pieces that could still move, but the game is over, so none can be picked up.
+  await tap(press, 'g1');
+  expect(await game.picked(page)).toBe(-1);
+  expect(await game.targets(page)).toEqual([]);
   for (let n = 0; n < 4; n++) await press(game.undo);
   expect(await game.board(page)).toBe(START);
   await expect(page.locator(game.status)).toHaveText('White to move');
