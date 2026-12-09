@@ -157,6 +157,29 @@ test('a demo plays behind the menu until it ends, and starts again', async ({ pa
   await expect(page.locator(game.status)).toHaveText(/^(White|Black) to move$/);
 });
 
+test('a demo that goes on too long is stopped after 160 moves, and starts again', async ({ page, arcade, press }) => {
+  await holdTime(page);
+  // Seeded dice. With these, the demo's first game is still going after 160 moves.
+  await page.evaluate(() => {
+    let seed = 9;
+    Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  });
+  await press(game.tile);
+  let moves = 0;
+  let board = START;
+  for (let n = 0; n < 400; n++) {
+    await page.clock.runFor(750);
+    const now = await game.board(page);
+    if (now === START && moves) break;
+    if (now !== board) moves++;
+    board = now;
+  }
+  // Stopped where it stood, after the move that took it past 160, and set up again with no card.
+  expect(moves).toBe(161);
+  expect(await game.board(page)).toBe(START);
+  await expect(page.locator(game.result.card)).toBeHidden();
+});
+
 test('a tap picks a piece up and shows its moves, and a piece that cannot move says so', async ({ page, arcade, press }) => {
   await begin(page, press, 2);
   expect(await game.board(page)).toBe(START);
@@ -301,9 +324,12 @@ test('two people: a mate ends the game, the board can be looked at, and Undo put
   expect(await game.board(page)).toBe(ended);
   expect(await game.checked(page)).toBe(game.at('e1'));
   await expect(page.locator(game.hint)).toHaveText(OVER);
-  // The game is over, so a tap moves nothing.
+  // The game is over, so a tap moves nothing, not even a piece that would have moves.
   await tap(press, 'e1');
   expect(await game.picked(page)).toBe(-1);
+  await tap(press, 'd2');
+  expect(await game.picked(page)).toBe(-1);
+  expect(await game.targets(page)).toEqual([]);
 
   // Undo takes back the mate, and the game is on again with Black to move.
   await press(game.undo);
@@ -419,6 +445,18 @@ test('a draw: the same position three times', async ({ page, arcade, press }) =>
   await begin(page, press, 2);
   await play(press, 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1');
   await expect(page.locator(game.result.card)).toBeHidden();
+  await play(press, 'f6g8');
+  await expect(page.locator(game.result.title)).toHaveText('Draw');
+
+  // Moves taken back no longer count. Back four moves, the last round is played again, and only its last move
+  // makes a third time.
+  await press(game.result.look);
+  for (let n = 0; n < 4; n++) await press(game.undo);
+  expect(await game.board(page)).toBe(START);
+  await expect(page.locator(game.status)).toHaveText('White to move');
+  await play(press, 'g1f3 g8f6 f3g1');
+  await expect(page.locator(game.result.card)).toBeHidden();
+  await expect(page.locator(game.status)).toHaveText('Black to move');
   await play(press, 'f6g8');
   await expect(page.locator(game.result.title)).toHaveText('Draw');
   await expect(page.locator(game.result.title)).toHaveCSS('color', ORANGE);
