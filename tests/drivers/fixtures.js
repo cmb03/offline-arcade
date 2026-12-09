@@ -32,6 +32,10 @@ export const turns = {
   handOver: '.g-turns .hand-over',
   roundOver: '.g-turns .round-over',
   passed: async (page) => Number((await data('.g-turns', 'passed')(page)) ?? 0),
+  /** The button that asks the shell for its chooser, how many answers came back, and the last: a position, or "null" for Cancel. */
+  pick: '.g-turns .pick',
+  picks: async (page) => Number((await data('.g-turns', 'picks')(page)) ?? 0),
+  picked: data('.g-turns', 'picked'),
   rounds: async (page) => Number((await data('.g-turns', 'rounds')(page)) ?? 0),
   /** The width the game was told its row of cells has, and the width that row has. */
   rowTold: async (page) => Number(await data('.g-turns', 'row')(page)),

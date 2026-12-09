@@ -7,6 +7,7 @@ import fourInARow from './drivers/four-in-a-row.js';
 import dominoes from './drivers/dominoes.js';
 import airHockey from './drivers/air-hockey.js';
 import checkers from './drivers/checkers.js';
+import chess from './drivers/chess.js';
 
 test('settings survive a reload', async ({ page, arcade, press }) => {
   await press(ticTacToe.tile);
@@ -145,6 +146,26 @@ test('Checkers settings saved by an earlier file are still the ones chosen, and 
   await press(checkers.tile);
   await expect(page.locator(checkers.option('level', 1))).toHaveClass(/\bon\b/);
   await expect(page.locator(checkers.option('must', 0))).toHaveClass(/\bon\b/);
+});
+
+test('the Chess level saved by an earlier file is still the one chosen, and is kept the way that file kept it', async ({ page, arcade, press }) => {
+  // The released file keeps the CPU level as a position, under the name chl.
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('tth-set')));
+  await page.evaluate(() => localStorage.setItem('tth-set', JSON.stringify({ chl: 2 })));
+  await page.reload();
+  await press(chess.tile);
+  await expect(page.locator(chess.option('level', 2))).toHaveClass(/\bon\b/);
+  await press(chess.option('level', 0));
+  expect(await kept()).toMatchObject({ chl: 0 });
+  await page.reload();
+  await press(chess.tile);
+  await expect(page.locator(chess.option('level', 0))).toHaveClass(/\bon\b/);
+
+  // A file with nothing kept starts where the released file does: Medium.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await press(chess.tile);
+  await expect(page.locator(chess.option('level', 1))).toHaveClass(/\bon\b/);
 });
 
 test('a Sudoku in progress survives a reload', async ({ page, arcade, press }) => {

@@ -2,7 +2,7 @@
 
 This folder is the arcade's source. `npm run build` joins it into one file, `dist/offline-arcade.html`.
 
-## Read this first: these are fragments, not modules
+## Read this first: the games are modules, the old core is not
 
 The arcade began as a single hand-written HTML file. This folder is that file cut along its existing seams. The first build put the pieces back in the same order and matched the original byte for byte. Since then a few shared helpers have been lifted out of the game files that happened to hold them, with no change to what they do. Every fragment is pinned by hash in `tests/legacy-fragments.json`, so old code changes only on purpose.
 
@@ -10,19 +10,18 @@ So the files here are not yet independent:
 
 - The files in `core/` share one script scope. They read each other's variables, and do not run on their own.
 - `core/base.css` and `core/hud.css` are page-wide. Their rules (`.card`, `.ov`, `.tip` and others) reach into any game that uses those names. A moved game picks other names, and a test holds it to that.
-- `chess` is closer to a module. It is one self-running function that talks to the rest through `window.ARC` (see `core/arc.js`).
-- `four-in-a-row`, `tic-tac-toe`, `sudoku`, `dominoes`, `air-hockey` and `checkers` have moved. Each is a module on the app contract and knows nothing about the others.
+- All seven games have moved. Each is a module on the app contract and knows nothing about the others.
 
-Step 3 replaces `window.ARC` with a real app contract and turns each folder into a module that knows nothing about the others. It is under way, one game at a time. Until it is done, treat the old files as a map of the original file.
+Step 3 replaces `window.ARC` with a real app contract and turns each folder into a module that knows nothing about the others. Every game has moved. What is left is to delete the old core. Until then, treat `core/` as a map of the original file.
 
 ## Old and new, side by side
 
 Two kinds of code live here while step 3 runs:
 
-- **Old fragments**, placed by `{{> }}` exactly as they stand: `core/` and each old game's `markup.html`, `style.css`, `engine.js` and `game.js`.
-- **New modules**, bundled by `{{bundle}}`: `shell/`, each game's `meta.js`, and everything in the folder of a game that has moved.
+- **Old fragments**, placed by `{{> }}` exactly as they stand: `core/`.
+- **New modules**, bundled by `{{bundle}}`: `shell/` and everything in each game's folder.
 
-The home screen is new. It is drawn by `shell/home.js` from every game's `meta.js`. Above the tiles it has a Continue row: one button for each game the player left unfinished, the one played last first. `shell/main.js` asks the session which moved games have a snapshot, and the bridge which old games show Resume on their menu. A press opens the game in play, by way of its menu, so Back steps out through it. Two of the games behind it are still old. `shell/legacy.js` is the bridge between the two, and the only new file allowed to touch `window.ARC`:
+The home screen is new. It is drawn by `shell/home.js` from every game's `meta.js`. Above the tiles it has a Continue row: one button for each game the player left unfinished, the one played last first. `shell/main.js` asks the session which games have a snapshot. A press opens the game in play, by way of its menu, so Back steps out through it. `shell/legacy.js` is the bridge to the old core, and the only new file allowed to touch `window.ARC`. It still holds the code that opened the old games, with an empty table of them; that code goes with the old core:
 
 - Each old game puts a function in `ARC.open` under its id. The bridge calls it when the game's tile is pressed.
 - The old screen switcher, `show()` in `core/ui.js`, reports every screen change to the bridge. The shell shows the home screen when it says `'home'` and hides it otherwise.
@@ -30,9 +29,9 @@ The home screen is new. It is drawn by `shell/home.js` from every game's `meta.j
 
 `shell/router.js` keeps the browser's history as deep as the screen: home is 0, a game's menu 1, play 2. The address never changes. If the browser refuses history calls, only the phone's Back button is lost.
 
-The bridge is deleted when the last game has moved.
+The bridge to the old games is deleted with the old core, in the last PR of step 3.
 
-`shell/host.js` is where a game built on the app contract runs. It mounts the game, hands it `ctx`, pauses it while the page is hidden, and takes everything back when it leaves. `shell/session.js` moves between a game's menu and the game in play, and `shell/screens.js` draws the menu card, the top bar, the rules and the result card from what the game declares, the Paused card, and the two cards a game can ask for: one for passing the phone and one at the end of a round. Four in a Row, Tic Tac Toe, Sudoku, Dominoes and Air Hockey run this way. `docs/contract.md` describes all of it from a game's side.
+`shell/host.js` is where a game built on the app contract runs. It mounts the game, hands it `ctx`, pauses it while the page is hidden, and takes everything back when it leaves. `shell/session.js` moves between a game's menu and the game in play, and `shell/screens.js` draws the menu card, the top bar, the rules and the result card from what the game declares, the Paused card, and the three cards a game can ask for: one for passing the phone, one at the end of a round, and one to pick one of a few things. All seven games run this way. `docs/contract.md` describes all of it from a game's side.
 
 The shell's screens use the card, button and option styles that are still in `core/base.css` and `core/hud.css`, so they look exactly like the old menus. Those styles move into the shell when the old core is deleted.
 
@@ -53,23 +52,17 @@ games/<id>/       one folder per game
   meta.js         what the home screen needs: name, blurb, category, players, icon
   icon.svg        the picture on the game's home tile
 
-  a game on the contract (four-in-a-row, tic-tac-toe, sudoku, dominoes, air-hockey, checkers):
+  index.js, engine.js and style.css, in every game:
   index.js        what the shell needs to run it: options, rules text, mount(ctx)
   engine.js       the rules and the computer player. Imports nothing, so Node can test it.
   style.css       its styles, scoped to the game by the build
-
-  the old game (chess):
-  style.css       its styles
-  markup.html     its screens, menus and overlays
-  engine.js       rules and CPU, where the original kept them apart
-  game.js         state, rendering, input and menus
 ```
 
 Air Hockey's `engine.js` is not turn-based rules: it is the table, moved on a step at a time, with the puck, the paddles, the power-ups and the computer player. Four in a Row has no `icon.svg`: its `meta.js` draws the icon with a loop, which is smaller.
 
-A folder is a game when it has a `meta.js`. Nothing else lists the games. A game with no `index.js` is an old game, opened through the bridge.
+A folder is a game when it has a `meta.js`. Nothing else lists the games. Until the old core goes, the build still treats a game with no `index.js` as an old game, opened through the bridge. No game is like that now.
 
-When a game moves, its old settings keep their old names. `shell/legacy.js` holds the short table that maps a moved game's option to the name the released file saved it under, so nobody's CPU level, Vanish switch, Must jump switch or Dominoes target resets. Where the released file kept a value that is not a position in a list (a target of 100, say), the table says so, and the value is kept the way that file kept it. The same file keeps a Sudoku in progress where the released file kept it, and in the same shape, so a puzzle begun in one file opens in the other. It does the same for the wins and losses against the computer at Air Hockey, which the released file kept in an item of their own. Step 4 gives every game a save that lasts, and this table goes.
+When a game moves, its old settings keep their old names. `shell/legacy.js` holds the short table that maps a moved game's option to the name the released file saved it under, so nobody's CPU level, Vanish switch, Must jump switch or Dominoes target resets. Chess's CPU level is in it too. Where the released file kept a value that is not a position in a list (a target of 100, say), the table says so, and the value is kept the way that file kept it. The same file keeps a Sudoku in progress where the released file kept it, and in the same shape, so a puzzle begun in one file opens in the other. It does the same for the wins and losses against the computer at Air Hockey, which the released file kept in an item of their own. Step 4 gives every game a save that lasts, and this table goes.
 
 ## How files are joined
 

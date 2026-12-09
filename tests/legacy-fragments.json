@@ -12,9 +12,5 @@
   "fonts/Bungee.woff2": "126eec706b7931682dbcf6c6efc274132c603f181fbf912678e6cfeb341e721b",
   "fonts/Rubik.woff2": "691cd1d9b4c0cdf31a1dcf04259c86f92c85e69f6622abab7964d81e36890691",
   "fonts/fonts.css": "d9852d47d88ad4af6c187b82f80f1c1bb7e701d1229fa6c46089e767095ea77a",
-  "games/chess/engine.js": "1d7237a536788066471bb0bfdb756af2e6102a15c9a98785c7bdd7e6632442c6",
-  "games/chess/game.js": "5f576ecb16b7ace1fc636587b4036e43980fa10ed7b04e35075e98815c117df6",
-  "games/chess/markup.html": "dd9ff7ccec2eeeb9210bbf823ee358d3624f76dd93d8fc7669010e1399e64808",
-  "games/chess/style.css": "5391a099c88b085e14b130765c6f4da00b95423e9cb0c1ce509d56d9f33a6276",
-  "index.html": "7479b1dfdbf3c997c5d9153feb6b0c2b39ce25902f01eacbc5649d0d8d7cba52"
+  "index.html": "f38c4f28284d5c2439bef50ceea893f084b5b716d1320a491c19ba6b353a7938"
 }

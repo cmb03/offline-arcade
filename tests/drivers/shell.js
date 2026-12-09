@@ -30,6 +30,16 @@ export default {
     restart: '.app-pause [data-act="start"]',
     menu: '.app-pause [data-act="menu"]',
   },
+  /** The card that asks the player to pick one of a few things. */
+  choose: {
+    card: '.app-choose',
+    title: '.app-choose h2',
+    text: '.app-choose .sub',
+    items: '.app-choose [data-act="item"]',
+    item: (position) => `.app-choose [data-act="item"][data-i="${position}"]`,
+    picture: '.app-choose [data-act="item"] svg',
+    cancel: '.app-choose [data-act="cancel"]',
+  },
   /** The card that covers a game while the phone changes hands. */
   pass: { card: '.app-pass', title: '.app-pass h2', text: '.app-pass .sub', ready: '.app-pass [data-act="ok"]' },
   /** One choice in a row of the menu, by the option's key and the choice's position. */
