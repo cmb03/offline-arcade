@@ -9,7 +9,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 
 const UNDO='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L1.5 6.5 5 10M2 6.5h7a4.5 4.5 0 010 9H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-document.querySelector('#home .card').insertAdjacentHTML('beforeend',`{{> games/checkers/tile.html}}`);
 
 document.body.insertAdjacentHTML('beforeend',`
 {{> games/checkers/markup.html}}`);
@@ -110,6 +109,6 @@ $('ckHome').onclick=()=>{clearTimeout(G.timer);G.demo=false;G.busy=false;A.mute(
 $('ckoAgain').onclick=()=>start(G.mode);$('ckoSee').onclick=()=>$('ckover').classList.add('hide');$('ckoMenu').onclick=()=>{G.live=false;openMenu()};
 $('ckHowM').onclick=$('ckRulesBtn').onclick=()=>$('ckrules').classList.remove('hide');
 $('ckRulesOk').onclick=()=>$('ckrules').classList.add('hide');
-$('pickCk').onclick=()=>{A.ac();A.setScene('ck');openMenu()};
+A.open['checkers']=()=>{A.ac();A.setScene('ck');openMenu()};
 G.moves=gen(G.b,1);render();
 })();

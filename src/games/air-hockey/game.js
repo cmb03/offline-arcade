@@ -162,5 +162,5 @@ function draw(){
 /* ---------- loop ---------- */
 let lastT=performance.now();
 function frame(now){const dt=Math.min(.033,(now-lastT)/1000)||.016;lastT=now;
-  if(scene!=='home'&&scene!=='hockey'){requestAnimationFrame(frame);return}
+  if(scene!=='hockey'){requestAnimationFrame(frame);return}
   if(state!=='pause'&&state!=='over')update(dt);updateFx(dt);draw();requestAnimationFrame(frame)}

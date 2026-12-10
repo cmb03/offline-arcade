@@ -10,7 +10,8 @@ const E2 = 52, E4 = 36, E7 = 12, E5 = 28;
 export default {
   id: 'chess',
   name: 'Chess',
-  tile: '#pickCh',
+  category: 'board',
+  tile: '#home [data-game="chess"]',
   menu: '#chmenu',
   screen: '#ch',
   start: { 1: '#chgo1', 2: '#chgo2' },

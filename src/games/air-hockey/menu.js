@@ -19,5 +19,5 @@ $('again').onclick=()=>start(S.mode);$('tomenu').onclick=toMenu;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){if(state==='pause')$('resume').click();else pause()}});
 window.addEventListener('resize',resize);
-$('pickHockey').onclick=()=>{ac();toMenu()};
+OPEN['air-hockey']=()=>{ac();toMenu()};
 $('hBack').onclick=()=>{scene='home';show('home')};

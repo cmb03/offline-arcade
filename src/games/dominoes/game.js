@@ -151,4 +151,4 @@ $('dHome').onclick=()=>{dStop();dHideCards();scene='home';show('home')};
 $('dpGo').onclick=()=>{ac();$('dpass').classList.add('hide');D.phase='play';dRender();dTurnStart()};
 $('dHowM').onclick=$('dHelpBtn').onclick=()=>$('dhelp').classList.remove('hide');
 $('dHelpOk').onclick=()=>$('dhelp').classList.add('hide');
-$('pickDom').onclick=()=>{ac();scene='dom';openDMenu()};
+OPEN['dominoes']=()=>{ac();scene='dom';openDMenu()};

@@ -7,7 +7,8 @@ const position = (page) =>
 export default {
   id: 'tic-tac-toe',
   name: 'Tic Tac Toe',
-  tile: '#pickTtt',
+  category: 'board',
+  tile: '#home [data-game="tic-tac-toe"]',
   menu: '#tmenu',
   screen: '#ttt',
   start: { 1: '#tgo1', 2: '#tgo2' },

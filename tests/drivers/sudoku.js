@@ -23,7 +23,8 @@ export async function fillOne(page, press) {
 export default {
   id: 'sudoku',
   name: 'Sudoku',
-  tile: '#pickSd',
+  category: 'puzzle',
+  tile: '#home [data-game="sudoku"]',
   menu: '#sdmenu',
   screen: '#sd',
   start: { 1: '#sdNew' },

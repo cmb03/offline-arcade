@@ -20,6 +20,9 @@
 // With code splitting off, esbuild keeps every game in the one script but
 // wraps it so that its code runs the first time load() is called, not before.
 // tests/packaging.spec.js holds that true.
+//
+// Inside a bundle, a .css file is imported as a minified string, and an .svg
+// or .html file as its text.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -49,11 +52,11 @@ export function discoverGames(src) {
 /** The source of "arcade:games": metas imported now, each game behind load(). */
 function gamesModule(src) {
   const ids = discoverGames(src);
-  for (const id of ids) {
-    if (!fs.existsSync(path.join(src, 'games', id, 'index.js'))) throw new Error(`games/${id}: has meta.js but no index.js`);
-  }
+  // Until step 3 ends, a game with no index.js is an old game. It gets no
+  // load() and the shell opens it through its bridge, src/shell/legacy.js.
+  const isNew = (id) => fs.existsSync(path.join(src, 'games', id, 'index.js'));
   const imports = ids.map((id, i) => `import meta${i} from './games/${id}/meta.js';`);
-  const entries = ids.map((id, i) => `  { meta: meta${i}, load: () => import('./games/${id}/index.js') },`);
+  const entries = ids.map((id, i) => `  { meta: meta${i}${isNew(id) ? `, load: () => import('./games/${id}/index.js')` : ''} },`);
   return [...imports, 'export const games = [', ...entries, '];', ''].join('\n');
 }
 
@@ -76,7 +79,7 @@ async function bundle(src, entry) {
     target: 'es2020',
     charset: 'utf8',
     legalComments: 'none',
-    loader: { '.css': 'text', '.html': 'text' },
+    loader: { '.html': 'text' },
     write: false,
     metafile: true,
     logLevel: 'silent',
@@ -86,6 +89,18 @@ async function bundle(src, entry) {
         setup(build) {
           build.onResolve({ filter: /^arcade:games$/ }, () => ({ path: 'games', namespace: 'arcade' }));
           build.onLoad({ filter: /.*/, namespace: 'arcade' }, () => ({ contents: gamesModule(src), resolveDir: src, loader: 'js' }));
+        },
+      },
+      {
+        // A stylesheet is imported as a string, minified like the script around it.
+        name: 'arcade-text',
+        setup(build) {
+          build.onLoad({ filter: /\.css$/ }, async (args) => {
+            const css = await esbuild.transform(fs.readFileSync(args.path, 'utf8'), { loader: 'css', minify: true, target: 'es2020', charset: 'utf8', legalComments: 'none' });
+            return { contents: css.code.replace(/\n$/, ''), loader: 'text' };
+          });
+          // An icon comes in as it stands, without its final newline.
+          build.onLoad({ filter: /\.svg$/ }, (args) => ({ contents: fs.readFileSync(args.path, 'utf8').replace(/\n$/, ''), loader: 'text' }));
         },
       },
     ],
@@ -104,9 +119,10 @@ async function bundle(src, entry) {
 /**
  * Assembles the file from a source folder (src/ unless told otherwise),
  * starting at its page skeleton (index.html unless told otherwise).
- * Returns { html, parts } where parts maps each source file to the bytes it
- * contributes to the output. Bundler overhead is filed under GLUE. The parts
- * always add up to the size of html.
+ * Returns { html, parts, bundled }. parts maps each source file to the bytes
+ * it contributes to the output. Bundler overhead is filed under GLUE. The
+ * parts always add up to the size of html. bundled is the set of files that
+ * came in through a bundle: the new code, as opposed to the old fragments.
  */
 export async function build({ src = SRC, page = 'index.html' } = {}) {
   const parts = new Map();
@@ -166,7 +182,7 @@ export async function build({ src = SRC, page = 'index.html' } = {}) {
 
   const total = [...parts.values()].reduce((a, b) => a + b, 0);
   if (total !== Buffer.byteLength(html)) throw new Error('size accounting does not add up');
-  return { html, parts };
+  return { html, parts, bundled };
 }
 
 export const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
