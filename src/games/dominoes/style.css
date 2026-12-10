@@ -1,26 +1,156 @@
-#dom{position:fixed;inset:0;z-index:6;background:#241631;overflow-y:auto;touch-action:pan-y}
-.dm-wrap{min-height:100%;max-width:640px;margin:0 auto;padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px}
-.dm-wrap .tt-score{margin-bottom:0}
-#dmenu,#dround,#dpass{z-index:7}#dhelp{z-index:8}
-.dopp{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px;min-height:34px;color:#e4d6f0;font-size:13px;font-weight:700}
-.dopp span{margin-right:6px}
-.dopp i{width:14px;height:26px;border-radius:4px;border:2px solid #2a1a10}
-.dboard{flex:1;min-height:170px;position:relative;border:4px solid #2a1a10;border-radius:22px;background:radial-gradient(ellipse at 50% 40%,#2a7373,#174848);box-shadow:inset 0 0 0 8px #ff7a1a,inset 0 0 0 11px #2a1a10,0 6px 0 #c24e00}
-.dboard svg{position:absolute;inset:0;width:100%;height:100%}
-#dStat{display:inline-block;padding:7px 18px;border-radius:999px;border:3px solid #2a1a10;font:400 clamp(16px,4.6vw,20px)/1.2 Bungee,Impact,system-ui;color:#fff;box-shadow:0 4px 0 #2a1a10;background:#1f6fff}
-.dm-wrap .tt-stat{margin-top:4px}
-.dm-wrap .hint{margin:0;min-height:1.4em}
-.dact{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;min-height:48px}
-.btn.sm{font-size:15px;padding:11px 16px;width:auto}
-.dhand{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:6px;min-height:96px;padding-top:12px}
-.dt{width:var(--tw,44px);height:calc(var(--tw,44px)*2);padding:0;border:0;background:none;cursor:pointer;transition:transform .15s,filter .15s;touch-action:manipulation}
-.dt svg{width:100%;height:100%;display:block;overflow:visible}
-.dt.no{filter:brightness(.62) saturate(.6)}
-.dt.ok{transform:translateY(-5px)}.dt.ok svg{filter:drop-shadow(0 0 5px #ffd23f)}
-.dt.sel{transform:translateY(-14px)}
-.dt.bad{animation:sh .35s}
-.dt:focus-visible{outline:3px solid #ffd23f;outline-offset:3px;border-radius:6px}
-.rules{text-align:left}.rules h2{text-align:center}
-.rules ol{padding-left:1.3em;margin:8px 0 12px}.rules li{margin:7px 0;font-size:15px}
-.dmini{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0 12px}
-.dmini svg{width:24px;height:48px}
+/* Dominoes. The build nests every rule here under the game's own element,
+   which "&" stands for. The score chips, the status line and the hint use
+   the shared look in src/core. */
+& {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tt-score {
+  margin-bottom: 0;
+}
+.left {
+  color: #8a6a55;
+}
+/* The other player's hand, as a count and a row of tile backs. */
+.theirs {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 34px;
+  color: #e4d6f0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.theirs span {
+  margin-right: 6px;
+}
+.theirs i {
+  width: 14px;
+  height: 26px;
+  border: 2px solid #2a1a10;
+  border-radius: 4px;
+}
+/* The table the line of play lies on. It takes the room the rest leaves. */
+.felt {
+  position: relative;
+  flex: 1;
+  min-height: 170px;
+  border: 4px solid #2a1a10;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 40%, #2a7373, #174848);
+  box-shadow: inset 0 0 0 8px #ff7a1a, inset 0 0 0 11px #2a1a10, 0 6px 0 #c24e00;
+}
+.felt svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tt-stat {
+  margin-top: 4px;
+}
+.status {
+  display: inline-block;
+  padding: 7px 18px;
+  border: 3px solid #2a1a10;
+  border-radius: 999px;
+  font: 400 clamp(16px, 4.6vw, 20px) / 1.2 Bungee, Impact, system-ui;
+  color: #fff;
+  background: #1f6fff;
+  box-shadow: 0 4px 0 #2a1a10;
+}
+.hint {
+  margin: 0;
+  min-height: 1.4em;
+}
+/* Draw, Pass, and the two ends a tile may go on. */
+.moves {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+}
+.act {
+  padding: 11px 16px;
+  border: 3px solid #2a1a10;
+  border-radius: 14px;
+  font: 400 15px/1 Bungee, Impact, system-ui;
+  color: #fff;
+  background: #1f6fff;
+  box-shadow: 0 5px 0 #2a1a10;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.act:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #2a1a10;
+}
+.act:focus-visible {
+  outline: 3px solid #1f6fff;
+  outline-offset: 2px;
+}
+.act.plain {
+  color: #2a1a10;
+  background: #fff;
+}
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 96px;
+  padding-top: 12px;
+}
+.tile {
+  width: var(--tile, 44px);
+  height: calc(var(--tile, 44px) * 2);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.15s, filter 0.15s;
+  touch-action: manipulation;
+}
+.tile svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* On your turn, a tile that fits lifts and glows, and one that does not goes dull. */
+.tile.dull {
+  filter: brightness(0.62) saturate(0.6);
+}
+.tile.fits {
+  transform: translateY(-5px);
+}
+.tile.fits svg {
+  filter: drop-shadow(0 0 5px #ffd23f);
+}
+.tile.picked {
+  transform: translateY(-14px);
+}
+.tile.wrong {
+  animation: dominoes-shake 0.35s;
+}
+.tile:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+@keyframes dominoes-shake {
+  20%,
+  60% {
+    transform: translateX(-9px);
+  }
+  40%,
+  80% {
+    transform: translateX(9px);
+  }
+}

@@ -5,7 +5,7 @@
 - **The lifecycle** (`meta.js`, `mount(ctx)`, the handle a game returns, and `ctx`) settles at the end of step 3, when all 7 games run on it.
 - **The engine API** (`engine.js`) settles at the end of step 5, with the `match` and `think` kits, before any new game is built.
 
-Until then, expect it to change. Each part below says whether it is built. Three real games run on the lifecycle so far: Four in a Row, Tic Tac Toe and Sudoku. Three fixture games in `tests/fixtures/games` do too, and the tests run them inside the real shell, through the shell's own menu, top bar and rules.
+Until then, expect it to change. Each part below says whether it is built. Four real games run on the lifecycle so far: Four in a Row, Tic Tac Toe, Sudoku and Dominoes. Three fixture games in `tests/fixtures/games` do too, and the tests run them inside the real shell, through the shell's own menu, top bar, rules and cards.
 
 The arcade is a small operating system. The **shell** owns everything shared. Each **game** is an app that plugs into the shell through this contract and knows nothing about the other games. **Kits** are optional libraries that carry what games have in common.
 
@@ -95,8 +95,9 @@ export default {
 - `save()` is synchronous, returns plain JSON, and must be valid at any instant. In practice: change the state first, animate second.
 - The shell can tear a game down without the game's help. One game crashing must not take the arcade with it. An error thrown from `mount` or from any callback given to `ctx` closes that game and returns to the home screen.
 - A game builds its screen inside `ctx.root`, usually with `root.innerHTML`. It may use `document` to create elements and for nothing else.
-- A game with a clear end calls `ctx.end()`. The shell shows the result card, with a button for another game and one for the menu. Sudoku does. Four in a Row and Tic Tac Toe still keep a running score and start the next game on a tap, as they always did. Whether that changes is for the arcade-wide features design.
-- `save()` may return null: "there is nothing to come back to". A solved Sudoku does. The shell then forgets the save it had.
+- A game with a clear end calls `ctx.end()`. The shell shows the result card, with a button for another game and one for the menu. Sudoku does, and Dominoes does when a match is won. A game played in rounds calls `ctx.round()` at the end of each: the same card, with "Next round". Four in a Row and Tic Tac Toe still keep a running score and start the next game on a tap, as they always did. Whether that changes is for the arcade-wide features design.
+- `save()` may return null: "there is nothing to come back to". A solved Sudoku does, and a finished Dominoes match. The shell then forgets the save it had.
+- A game that hides one player's things from the other says in its save that it is waiting for the phone to change hands, and asks for the pass card again when it is mounted from that save. Dominoes goes one step further: two people who come back to a game always start behind the card, because the shell cannot know who is holding the phone.
 
 **The stylesheet is scoped by the build.** Every rule is nested under `.g-<id>`, the class of `ctx.root`, so a game cannot restyle the shell or another game. Inside the file, `&` is the root element itself. Animation names are shared by the whole page, so each `@keyframes` name must start with `<id>-`; the build stops if one does not.
 
@@ -145,7 +146,7 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 | `signal` | An AbortSignal that fires on unmount. |
 | `on(target, type, fn, options)` | `addEventListener` that is removed on unmount. A game never calls `addEventListener` itself. |
 | `time.after(ms, fn)`, `time.every(ms, fn)`, `time.frame(fn)` | Timers and the frame loop. `frame` gets the seconds since the last frame. They stop while the game is paused or the page is hidden, carry on from where they were, and are cleared on unmount. Each returns a function that cancels it. |
-| `onResize(fn)` | Called with `{ width, height }` at once, and when the game's area changes size or the phone rotates. |
+| `onResize(fn, target)` | Called with `{ width, height }` at once, and when the game's area changes size or the phone rotates. With `target`, an element inside the game, it reports that element's size: a board that takes the room the rest leaves, say. |
 | `onKey(fn)` | Called with each `keydown` while the game is running. Not called while it is paused. |
 | `audio.tone(...)` | Web Audio. For now this is the old core's `tone`, so the Sound switch still works. A phone may put sound to sleep while the page is in the background. The shell wakes it on every tap and key inside a game, so a game never has to. |
 | `haptic(pattern)` | Vibration, where the phone allows it. |
@@ -154,7 +155,9 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 | `changed()` | "The state moved." The shell takes a snapshot through `save()`. |
 | `clock.start(fn)`, `clock.stop()`, `clock.seconds` | The seconds of play so far. `start` calls `fn(seconds)` at once and at each new second. The shell counts only while the game runs: not behind the menu or the rules, and not while the page is hidden. The time is kept with the save and handed back when the game returns. `stop` is for a game that has ended. |
 | `store.get(key, fallback)`, `store.set(key, value)` | A few values the game keeps between visits, such as a best time. Plain JSON. A demo stores nothing. |
-| `end({ title, text, note })` | "The game is over." The shell shows the result card: a title, a line of text and a closing note. A demo ends nothing. |
+| `end(result)` | "The game is over." The shell shows the result card, with a button for a new game and one for the menu. Only `title` is needed. The rest are drawn when given: `color` for the title, `text` (a line under it), `points` (a bold line: what was scored), `picture` (small drawings in a row, as SVG text with their own width and height), `score` (a quiet line: the running score) and `note` (a closing line in green). A demo ends nothing. |
+| `round(result, next)` | "A round is over and the game is not." The same card, with "Next round" as its first button. `next()` is called when the player presses it. The game is held while the card is up. Menu leaves the card waiting: Resume shows it again. A demo gets no card and no call. |
+| `ui.pass(who, ready)` | Covers the game while the phone changes hands. `who` is the seat about to play, as `{ name, color }`. `ready()` is called when that player presses "I'm ready". The game is held while the card is up: its timers stand still and no key reaches it. Back from the card goes to the menu and Resume puts the card back, so stepping back never shows what the card covers. A game has one card at a time: a new one takes the place of the last. A demo gets no card and no call. |
 
 **Planned.** Each arrives with the first game that needs it.
 
@@ -164,7 +167,6 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 | `onBack(fn)` | Lets a game close its own dialog when the player presses Back. Return true if it handled it. | The first game with its own dialog |
 | `requestMenu()` | For a full-bleed game's own pause button. | Air Hockey |
 | `audio.cue(name)` | Named cues (`start`, `win`, `lose`) that are the same in every game. | Step 5 |
-| `ui.pass(name)` | Covers the screen and asks for the phone to be passed. Resolves when the next player is ready. | Dominoes |
 | `ui.choose(items)` | A shared picker: promotion piece, which end of the domino line. | Chess |
 | `end({ won, placing, score, assisted })` | `end()` in full. The shell records the result as well as showing it, and decides what happens next. | The arcade-wide features design |
 
@@ -179,7 +181,7 @@ Home grid, category filters, 2-player filter, Continue row, each game's menu car
 Three of these are worth spelling out, because the 7 games do them differently today.
 
 - **Restart and "what next" belong to the shell.** Today Four in a Row starts a new game when you tap the board, and Chess shows its own game-over card. If games do this themselves there is nowhere for a gauntlet or a match night to say "next game". Games report `end()` and wait.
-- **Back is one path.** The shell adds a history entry when a screen opens and closes screens by going back. The phone's Back button and the on-screen button then do the same thing. Back during a pass-the-phone screen goes to the menu; it never reveals the hidden hand.
+- **Back is one path.** The shell adds a history entry when a screen opens and closes screens by going back. The phone's Back button and the on-screen button then do the same thing. Back during a pass-the-phone screen goes to the menu; it never reveals the hidden hand. This is built, and `tests/back.spec.js` and `tests/shell.spec.js` hold it.
 - **Options that change the rules restart the game through the shell.** No more reading a live setting from inside the rules, as Checkers (Must jump) does now. Tic Tac Toe (Vanish) has stopped.
 
 ## Saving
@@ -247,7 +249,7 @@ The shell gains, at the same time: named sound cues, haptics, confetti, the pass
 | Four in a Row | **Moved.** The search takes the position, and the rewritten engine was checked against the old one on 494 positions. Still to come in step 5: a budget in nodes instead of a clock, a seed, and restart through the shell. |
 | Checkers | Must jump becomes a `rule` option, which also fixes the bug where toggling it discards a live game. Multi-jump is the test case for half-finished moves. |
 | Chess | Largest engine. Promotion uses `ui.choose`. Drop the `window.__chess*` hooks; perft imports the engine directly. Fix the captured-pieces tray after a promotion. |
-| Dominoes | First hidden-information game: `view`, `ui.pass`, and "waiting for hand-off" in the save. Rounds to a target score test the shell's running tally. |
+| Dominoes | **Moved.** First game with hidden hands and first played in rounds. The pass card and the round card are the shell's (`ctx.ui.pass`, `ctx.round`), and "waiting for the hand-off" is in its save. The rewritten engine was checked against the old one on 400 rounds with the same dice. Still to come in step 5: `view`, so the computer is handed only its own tiles, a seed, and the shell's running tally. |
 | Sudoku | **Moved.** First game for one. The clock, the result card and the best times go through the shell. Its interval and page-wide listeners are gone. The rewritten engine was checked against the old one on 1,200 puzzles. Still to come: a seed in step 5, and in step 4 the save moves out of the old settings object. |
 | Air Hockey | First `realtime`, `full` layout game, and the most tangled: its canvas is the page background today. Last to move. |
 

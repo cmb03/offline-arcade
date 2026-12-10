@@ -25,7 +25,7 @@ export default {
     root.dataset.wild = opts.wild;
     root.dataset.humans = opts.humans;
     root.dataset.seats = opts.seats.map((seat) => `${seat.kind}:${seat.name}`).join(', ');
-    root.innerHTML = `<p class="status"></p><button class="how">Rules</button><div class="row">${cells.map((_, i) => `<button class="cell" data-i="${i}"></button>`).join('')}</div>`;
+    root.innerHTML = `<p class="status"></p><button class="how">Rules</button><button class="hand-over">Pass</button><button class="round-over">Round</button><div class="row">${cells.map((_, i) => `<button class="cell" data-i="${i}"></button>`).join('')}</div>`;
     const render = () => {
       root.querySelectorAll('.cell').forEach((button, i) => (button.dataset.v = cells[i]));
       root.querySelector('.status').textContent = cells.includes(0) ? 'Your turn' : 'Full';
@@ -69,6 +69,24 @@ export default {
     ctx.on(document, 'pointerdown', () => (root.dataset.touched = 'yes'));
     ctx.time.every(100, () => (root.dataset.ticks = ++ticks));
     ctx.onResize(({ width }) => (root.dataset.width = width));
+    // The same for one part of the game: the row of cells, which is narrower than the game.
+    ctx.onResize(({ width }) => (root.dataset.row = width), root.querySelector('.row'));
+    // Two cards the shell draws over a game: one while the phone changes hands, one when a round is over.
+    const count = (name) => () => (root.dataset[name] = Number(root.dataset[name] ?? 0) + 1);
+    const pass = () => ctx.ui.pass({ name: 'Player 2', color: '#ff2d55' }, count('passed'));
+    const round = () =>
+      ctx.round({ title: 'Round over', color: '#1f6fff', text: 'A line from the fixture.', points: '+3 points', picture: '<svg width="10" height="10"></svg>'.repeat(2), score: 'Three to nil' }, count('rounds'));
+    ctx.on(root.querySelector('.hand-over'), 'click', pass);
+    // A game has one card at a time. This asks for two, and the second must take the place of the first.
+    ctx.on(root.querySelector('.round-over'), 'click', () => {
+      pass();
+      round();
+    });
+    // A demo asks for both and gets neither.
+    if (opts.demo) {
+      pass();
+      round();
+    }
     // The shell counts the seconds of play.
     if (!opts.demo) ctx.clock.start((seconds) => (root.dataset.clock = seconds));
     // The demo behind the menu plays by itself.

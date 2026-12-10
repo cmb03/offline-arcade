@@ -12,8 +12,9 @@ const quiet = { audio: { tone() {} }, haptic() {}, fx: { confetti() {} } };
  * `parent` is where a game's screen goes. `kit` holds what the shell lends
  * every game: { audio, haptic, fx }. `on.changed()` is called when the open
  * game says its state moved, `on.rules()` when it asks for the rules,
- * `on.end(result)` when it says it is over, and `on.gone()` when a game
- * stops by itself, which today means it crashed. `settings` is where things
+ * `on.end(result)` when it says it is over, `on.round(result, next)` when a
+ * round is, `on.pass(who, ready)` when the phone must change hands, and
+ * `on.gone()` when a game stops by itself, which today means it crashed. `settings` is where things
  * are kept between visits: get, set, readSave and writeSave.
  */
 export function createHost(parent, kit, on, settings) {
@@ -143,10 +144,10 @@ export function createHost(parent, kit, on, settings) {
       /** addEventListener that is removed when the game leaves. */
       on: (target, type, fn, options) => target.addEventListener(type, safe(fn), { ...options, signal: abort.signal }),
       time: { after: me.time.after, every: me.time.every, frame: me.time.frame },
-      /** fn({ width, height }) now, and whenever the game's area changes size. */
-      onResize(fn) {
-        const observer = new ResizeObserver(safe(() => fn({ width: root.clientWidth, height: root.clientHeight })));
-        observer.observe(root);
+      /** fn({ width, height }) now, and whenever the game's area changes size. `target` is a part of the game to watch in its place. */
+      onResize(fn, target = root) {
+        const observer = new ResizeObserver(safe(() => fn({ width: target.clientWidth, height: target.clientHeight })));
+        observer.observe(target);
         me.observers.push(observer);
       },
       /** fn(event) for each key pressed while the game is running. */
@@ -178,6 +179,12 @@ export function createHost(parent, kit, on, settings) {
       rules: safe(() => demo || on.rules()),
       /** The game is over: the shell shows the result card. */
       end: safe((result) => demo || on.end(result)),
+      /** A round is over and the game is not: the shell shows the same card, and calls next() when the player asks for the next round. */
+      round: safe((result, next) => demo || on.round(result, safe(next))),
+      ui: {
+        /** Covers the game while the phone changes hands. `who` is the seat about to play. ready() is called when they say so. */
+        pass: safe((who, ready) => demo || on.pass(who, safe(ready))),
+      },
       /** The state moved: keep a snapshot in case the game is closed without warning. */
       changed: safe(() => {
         snapshot();

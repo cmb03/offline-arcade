@@ -8,12 +8,12 @@ The arcade began as a single hand-written HTML file. This folder is that file cu
 
 So the files here are not yet independent:
 
-- `core/` and two games (`air-hockey`, `dominoes`) share one script scope. They read each other's variables. Their `.js` files do not run on their own.
+- `core/` and one game (`air-hockey`) share one script scope. They read each other's variables. Their `.js` files do not run on their own.
 - `core/base.css` still carries a few Air Hockey rules.
 - `core/base.css` and `core/hud.css` are page-wide. Their rules (`.card`, `.ov`, `.tip` and others) reach into any game that uses those names. A moved game picks other names, and a test holds it to that.
-- `core/settings.js`, `core/audio.js` and `core/ui.js` still name individual games: their demo flags and their screen ids.
+- `core/settings.js`, `core/audio.js` and `core/ui.js` still name Air Hockey: its settings and its screen id.
 - `checkers` and `chess` are closer to modules. Each is one self-running function that talks to the rest through `window.ARC` (see `core/arc.js`).
-- `four-in-a-row`, `tic-tac-toe` and `sudoku` have moved. Each is a module on the app contract and knows nothing about the others.
+- `four-in-a-row`, `tic-tac-toe`, `sudoku` and `dominoes` have moved. Each is a module on the app contract and knows nothing about the others.
 
 Step 3 replaces `window.ARC` with a real app contract and turns each folder into a module that knows nothing about the others. It is under way, one game at a time. Until it is done, treat the old files as a map of the original file.
 
@@ -34,7 +34,7 @@ The home screen is new. It is drawn by `shell/home.js` from every game's `meta.j
 
 The bridge is deleted when the last game has moved.
 
-`shell/host.js` is where a game built on the app contract runs. It mounts the game, hands it `ctx`, pauses it while the page is hidden, and takes everything back when it leaves. `shell/session.js` moves between a game's menu and the game in play, and `shell/screens.js` draws the menu card, the top bar, the rules and the result card from what the game declares. Four in a Row, Tic Tac Toe and Sudoku run this way. `docs/contract.md` describes all of it from a game's side.
+`shell/host.js` is where a game built on the app contract runs. It mounts the game, hands it `ctx`, pauses it while the page is hidden, and takes everything back when it leaves. `shell/session.js` moves between a game's menu and the game in play, and `shell/screens.js` draws the menu card, the top bar, the rules and the result card from what the game declares, and the two cards a game can ask for: one for passing the phone and one at the end of a round. Four in a Row, Tic Tac Toe, Sudoku and Dominoes run this way. `docs/contract.md` describes all of it from a game's side.
 
 The shell's screens use the card, button and option styles that are still in `core/base.css` and `core/hud.css`, so they look exactly like the old menus. Those styles move into the shell when the old core is deleted.
 
@@ -55,12 +55,12 @@ games/<id>/       one folder per game
   meta.js         what the home screen needs: name, blurb, category, players, icon
   icon.svg        the picture on the game's home tile
 
-  a game on the contract (four-in-a-row, tic-tac-toe, sudoku):
+  a game on the contract (four-in-a-row, tic-tac-toe, sudoku, dominoes):
   index.js        what the shell needs to run it: options, rules text, mount(ctx)
   engine.js       the rules and the computer player. Imports nothing, so Node can test it.
   style.css       its styles, scoped to the game by the build
 
-  an old game (the other four):
+  an old game (the other three):
   style.css       its styles
   markup.html     its screens, menus and overlays
   engine.js       rules and CPU, where the original kept them apart
@@ -71,7 +71,7 @@ Air Hockey has no `style.css` of its own yet, and its script is in four files (`
 
 A folder is a game when it has a `meta.js`. Nothing else lists the games. A game with no `index.js` is an old game, opened through the bridge.
 
-When a game moves, its old settings keep their old names. `shell/legacy.js` holds the short table that maps a moved game's option to the name the released file saved it under, so nobody's CPU level or Vanish switch resets. The same file keeps a Sudoku in progress where the released file kept it, and in the same shape, so a puzzle begun in one file opens in the other. Step 4 gives every game a save that lasts, and this table goes.
+When a game moves, its old settings keep their old names. `shell/legacy.js` holds the short table that maps a moved game's option to the name the released file saved it under, so nobody's CPU level, Vanish switch or Dominoes target resets. Where the released file kept a value that is not a position in a list (a target of 100, say), the table says so, and the value is kept the way that file kept it. The same file keeps a Sudoku in progress where the released file kept it, and in the same shape, so a puzzle begun in one file opens in the other. Step 4 gives every game a save that lasts, and this table goes.
 
 ## How files are joined
 

@@ -7,7 +7,7 @@
 // The game's own code is in the host. This file decides what the host runs
 // and which of the shell's screens is on top.
 import { createHost } from './host.js';
-import { menuCard, resultCard, rulesCard, topBar } from './screens.js';
+import { menuCard, passCard, resultCard, rulesCard, topBar } from './screens.js';
 
 /**
  * `kit` is what the shell lends a game (sound, vibration, effects).
@@ -27,6 +27,8 @@ export function createSession(parent, kit, settings, show) {
   let rules = null;
   let result = null;
   let bar = null;
+  let ask = null; // draws a card the game has put up over itself: pass the phone, or a round's result
+  let asked = null; // that card, while it is on screen
 
   const key = (option) => `${game.meta.id}.${option.key}`;
   /** The option values as the menu shows them now. */
@@ -55,7 +57,28 @@ export function createSession(parent, kit, settings, show) {
     menu?.remove();
     rules?.remove();
     result?.remove();
-    menu = rules = result = null;
+    asked?.remove();
+    menu = rules = result = asked = null;
+  };
+
+  /**
+   * Puts a card of the game's up. The game is held while it waits. The card
+   * shows only in play: it comes down when the menu opens and goes back up
+   * on Resume, so stepping back never shows what it covers.
+   */
+  const put = (draw) => {
+    asked?.remove();
+    asked = null;
+    ask = draw;
+    host.hold('ask');
+    if (state === 'play') parent.append((asked = draw()));
+  };
+  /** Takes that card down for good, lets the game run, and tells it. */
+  const answer = (tell) => {
+    asked?.remove();
+    ask = asked = null;
+    host.release('ask');
+    tell();
   };
 
   const leave = () => {
@@ -69,6 +92,8 @@ export function createSession(parent, kit, settings, show) {
   const host = createHost(parent, kit, {
     changed: () => bar?.undo(host.canUndo()),
     rules: () => openRules(),
+    round: (what, next) => put(() => resultCard(app, what, (name) => (name === 'menu' ? toMenu() : answer(next)), 'Next round')),
+    pass: (who, ready) => put(() => passCard(who, () => answer(ready))),
     end: (what) => {
       over = true;
       result?.remove();
@@ -97,6 +122,9 @@ export function createSession(parent, kit, settings, show) {
     playing = !how.demo;
     over = false;
     opts = how.opts;
+    // A card from the game that is leaving goes with it. The game that comes puts its own up.
+    asked?.remove();
+    ask = asked = null;
     await host.mount(game, { ...how, seats: seats(how.opts.humans, how.demo), bar: bar.el });
     bar.undo(host.canUndo());
   };
@@ -104,6 +132,7 @@ export function createSession(parent, kit, settings, show) {
   const toPlay = () => {
     state = 'play';
     clear();
+    if (ask) parent.append((asked = ask()));
     host.release('menu');
     show(2);
   };

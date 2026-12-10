@@ -1,5 +1,5 @@
 // The screens the shell draws around every game: the menu card, the top bar,
-// the rules and the result card. A game describes them (options, tips, rules); it does not
+// the rules, the result card and the card for passing the phone. A game describes them (options, tips, rules); it does not
 // build them. They use the shared look in src/core until the old core goes.
 
 const UNDO =
@@ -100,17 +100,42 @@ export function rulesCard(app, act) {
 }
 
 /**
- * The card shown when a game is over. `result` is what the game gave
- * ctx.end(): a title, a line of text and a closing note.
- * act(name): 'start' for another game, or 'menu'.
+ * The card shown when a game is over, or a round of it. `result` is what the
+ * game gave ctx.end() or ctx.round(). Only the title is needed:
+ *   title, color  the heading, and a colour for it
+ *   text          a line under it
+ *   points        a line in bold: what was scored
+ *   picture       small drawings in a row, as SVG text
+ *   score         a quiet line: the running score
+ *   note          a closing line, in green
+ * act(name): 'start' for the first button, or 'menu'. `next` is what the
+ * first button says, in place of "New game".
  */
-export function resultCard(app, { title, text = '', note = '' }, act) {
+export function resultCard(app, { title, color, text = '', points, picture, score, note }, act, next = `New ${app.noun ?? 'game'}`) {
   const card = el(`
     <div class="ov app-result"><div class="card">
-      <h2>${title}</h2>
+      <h2${color ? ` style="color:${color}"` : ''}>${title}</h2>
       <p class="sub">${text}</p>
-      <p class="app-note">${note}</p>
-      <div class="stack"><button class="btn" data-act="start">New ${app.noun ?? 'game'}</button><button class="btn bw" data-act="menu">Menu</button></div>
+      ${points == null ? '' : `<p class="app-points">${points}</p>`}
+      ${picture == null ? '' : `<div class="app-picture">${picture}</div>`}
+      ${score == null ? '' : `<p class="sub">${score}</p>`}
+      ${note == null ? '' : `<p class="app-note">${note}</p>`}
+      <div class="stack"><button class="btn" data-act="start">${next}</button><button class="btn bw" data-act="menu">Menu</button></div>
+    </div></div>`);
+  wire(card, act);
+  return card;
+}
+
+/**
+ * The card that covers a game while the phone changes hands. `who` is the
+ * seat about to play: { name, color }. act('ok') when they are ready.
+ */
+export function passCard({ name, color }, act) {
+  const card = el(`
+    <div class="ov app-pass"><div class="card">
+      <h2 style="color:${color}">${name}'s turn</h2>
+      <p class="sub">Pass the phone. No peeking at the other hand!</p>
+      <button class="btn" data-act="ok">I'm ready</button>
     </div></div>`);
   wire(card, act);
   return card;

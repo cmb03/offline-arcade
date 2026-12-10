@@ -282,6 +282,188 @@ test('a demo that reaches the end shows no result and stores nothing', async ({ 
   await expect(page.locator(turns.filled)).toHaveText('Boards filled: 0');
 });
 
+// The two cards a game can ask for while it is still going: one to pass the phone, one for the end of a round.
+
+test('a game can cover itself while the phone changes hands, and waits until the next player is ready', async ({ page, arcade, press }) => {
+  await holdTime(page);
+  await press(turns.tile);
+  await press(turns.start[2]);
+  await page.clock.runFor(300);
+  await press(turns.handOver);
+  await expect(page.locator(turns.pass.card)).toBeVisible();
+  await expect(page.locator(turns.pass.title)).toHaveText("Player 2's turn");
+  await expect(page.locator(turns.pass.title)).toHaveCSS('color', 'rgb(255, 45, 85)');
+  await expect(page.locator(turns.pass.text)).toHaveText('Pass the phone. No peeking at the other hand!');
+
+  // Behind the card the game stands still: its timers do not run and keys do not reach it.
+  const ticks = await turns.ticks(page);
+  await page.clock.runFor(2000);
+  await page.keyboard.press('1');
+  expect(await turns.ticks(page)).toBe(ticks);
+  expect(await turns.cells(page)).toBe('-----');
+  expect(await turns.passed(page)).toBe(0);
+
+  // "I'm ready" takes the card down, tells the game once, and lets it run.
+  await press(turns.pass.ready);
+  await expect(page.locator(turns.pass.card)).toHaveCount(0);
+  expect(await turns.passed(page)).toBe(1);
+  await page.clock.runFor(500);
+  expect(await turns.ticks(page)).toBe(ticks + 5);
+  await page.keyboard.press('1');
+  expect(await turns.cells(page)).toBe('P----');
+});
+
+test('Back from that card goes to the menu, never to what it covers, and Resume puts the card back', async ({ page, arcade, press }) => {
+  await press(turns.tile);
+  await press(turns.start[2]);
+  await press(turns.handOver);
+  await expect(page.locator(turns.pass.card)).toBeVisible();
+
+  await page.goBack();
+  await expect(page.locator(turns.menu)).toBeVisible();
+  await expect(page.locator(turns.pass.card)).toHaveCount(0);
+  expect(await turns.passed(page)).toBe(0);
+
+  await press(turns.resume);
+  await expect(page.locator(turns.menu)).toBeHidden();
+  await expect(page.locator(turns.pass.card)).toBeVisible();
+  expect(await turns.passed(page)).toBe(0);
+  await press(turns.pass.ready);
+  expect(await turns.passed(page)).toBe(1);
+
+  // A card that has been answered is gone for good.
+  await page.goBack();
+  await press(turns.resume);
+  await expect(page.locator(turns.menu)).toBeHidden();
+  await expect(page.locator(turns.pass.card)).toHaveCount(0);
+  expect(await turns.passed(page)).toBe(1);
+
+  await page.goBack();
+  await page.goBack();
+  await expect(page.locator(home.screen)).toBeVisible();
+  expect(await entries(page)).toBe(0);
+});
+
+test('a card goes with the game that put it up: a game started again or opened again is not covered or held', async ({ page, arcade, press }) => {
+  await holdTime(page);
+  await press(turns.tile);
+  await press(turns.start[2]);
+
+  // An option moves at the menu, so Resume starts the game again from its save.
+  await press(turns.handOver);
+  await page.goBack();
+  await press(turns.option('level', 0));
+  await press(turns.resume);
+  expect(await turns.level(page)).toBe('0');
+  const running = async () => {
+    await expect(page.locator(turns.pass.card)).toHaveCount(0);
+    await expect(page.locator(turns.result.card)).toHaveCount(0);
+    const ticks = await turns.ticks(page);
+    await page.clock.runFor(500);
+    expect(await turns.ticks(page)).toBe(ticks + 5);
+    expect(await turns.passed(page)).toBe(0);
+  };
+  await running();
+
+  // The player goes home and comes back.
+  await press(turns.roundOver);
+  await page.goBack();
+  await press(turns.home);
+  await press(turns.tile);
+  await press(turns.resume);
+  await running();
+
+  // A new game from the menu.
+  await press(turns.handOver);
+  await page.goBack();
+  await press(turns.start[1]);
+  await running();
+});
+
+test('a round that ends gets the result card with Next round, and the game carries on', async ({ page, arcade, press }) => {
+  await holdTime(page);
+  await press(turns.tile);
+  await press(turns.start[1]);
+  await press(turns.cell(0));
+  await page.clock.runFor(300);
+  expect(await turns.cells(page)).toBe('PR---');
+
+  // The fixture asks for the pass card and then this one. A game has one card at a time: the newer.
+  await press(turns.roundOver);
+  await expect(page.locator(turns.result.card)).toBeVisible();
+  await expect(page.locator(turns.pass.card)).toHaveCount(0);
+  await expect(page.locator(turns.result.title)).toHaveText('Round over');
+  await expect(page.locator(turns.result.title)).toHaveCSS('color', 'rgb(31, 111, 255)');
+  await expect(page.locator(turns.result.text)).toHaveText('A line from the fixture.');
+  await expect(page.locator(turns.result.points)).toHaveText('+3 points');
+  await expect(page.locator(turns.result.picture)).toHaveCount(2);
+  await expect(page.locator(turns.result.score)).toHaveText('Three to nil');
+  await expect(page.locator(turns.result.note)).toHaveCount(0);
+  await expect(page.locator(turns.result.again)).toHaveText('Next round');
+  // The game waits behind it.
+  const ticks = await turns.ticks(page);
+  await page.clock.runFor(2000);
+  expect(await turns.ticks(page)).toBe(ticks);
+
+  // Menu: the game is still one to resume, and Resume goes back to the card.
+  await press(turns.result.menu);
+  await expect(page.locator(turns.menu)).toBeVisible();
+  await expect(page.locator(turns.result.card)).toHaveCount(0);
+  await expect(page.locator(turns.resume)).toBeVisible();
+  await press(turns.resume);
+  await expect(page.locator(turns.result.card)).toBeVisible();
+  expect(await turns.rounds(page)).toBe(0);
+
+  // Next round: the game is told, and it is the same game, not a new one.
+  await press(turns.result.again);
+  await expect(page.locator(turns.result.card)).toHaveCount(0);
+  await expect(page.locator(turns.pass.card)).toHaveCount(0);
+  expect(await turns.rounds(page)).toBe(1);
+  expect(await turns.passed(page)).toBe(0);
+  expect(await turns.cells(page)).toBe('PR---');
+  await page.clock.runFor(500);
+  expect(await turns.ticks(page)).toBe(ticks + 5);
+  await turns.toMenu(page, press);
+  await expect(page.locator(turns.resume)).toBeVisible();
+});
+
+test('the card for a game that is over shows only what the game gave it', async ({ page, arcade, press }) => {
+  await press(turns.tile);
+  await press(turns.start[1]);
+  await fill(page, press);
+  await expect(page.locator(turns.result.card)).toBeVisible();
+  await expect(page.locator(turns.result.title)).not.toHaveAttribute('style');
+  await expect(page.locator(turns.result.points)).toHaveCount(0);
+  await expect(page.locator(turns.result.picture)).toHaveCount(0);
+  await expect(page.locator(`${turns.result.card} .app-picture`)).toHaveCount(0);
+  await expect(page.locator(`${turns.result.card} .sub`)).toHaveCount(1);
+});
+
+test('a demo is never covered by a card', async ({ page, arcade, press }) => {
+  // The fixture's demo asks for both cards as it starts.
+  await press(turns.tile);
+  await expect(page.locator(turns.menu)).toBeVisible();
+  await expect(page.locator(turns.status)).toHaveText('Full');
+  await expect(page.locator(turns.pass.card)).toHaveCount(0);
+  await expect(page.locator(turns.result.card)).toHaveCount(0);
+  expect(await turns.passed(page)).toBe(0);
+  expect(await turns.rounds(page)).toBe(0);
+});
+
+test('a game can watch the size of one of its parts', async ({ page, arcade, press }) => {
+  await press(turns.tile);
+  await press(turns.start[1]);
+  const row = await turns.rowWidth(page);
+  await expect.poll(() => turns.rowTold(page)).toBe(row);
+  const whole = await turns.widthTold(page);
+  expect(whole).toBeGreaterThan(row);
+
+  // The part changes size and the game does not: the game is told about the part.
+  await turns.squeezeRow(page, row - 60);
+  await expect.poll(() => turns.rowTold(page)).toBe(row - 60);
+  expect(await turns.widthTold(page)).toBe(whole);
+});
+
 // What the menu promises.
 
 test('a rule changed in the menu starts the demo again with that rule', async ({ page, arcade, press }) => {
