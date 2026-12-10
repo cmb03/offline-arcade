@@ -20,6 +20,7 @@ export default {
     const cells = ctx.saved?.cells ?? Array(CELLS).fill(0);
     const moves = ctx.saved?.moves ?? [];
     let ticks = 0;
+    let stopReply = () => {}; // cancels a reply still on its way
 
     root.dataset.level = opts.level;
     root.dataset.wild = opts.wild;
@@ -41,7 +42,8 @@ export default {
       // The board is full: the game is over. In a demo none of this does anything.
       ctx.clock.stop();
       ctx.store.set('filled', ctx.store.get('filled', 0) + 1);
-      ctx.end({ title: 'Full', text: `${moves.length} moves in ${ctx.clock.seconds} s`, note: 'A note from the fixture.' });
+      // With Wild on, the card also offers a look at the full row.
+      ctx.end({ title: 'Full', text: `${moves.length} moves in ${ctx.clock.seconds} s`, note: 'A note from the fixture.', look: opts.wild ? 'See the row' : null });
     };
     const reply = (since) => {
       const free = cells.indexOf(0);
@@ -54,7 +56,7 @@ export default {
       if (i < 0 || cells[i]) return;
       take(i, 1);
       const since = ticks;
-      ctx.time.after(300, () => reply(since));
+      stopReply = ctx.time.after(300, () => reply(since));
     };
 
     ctx.on(root, 'click', (event) => {
@@ -75,7 +77,7 @@ export default {
     const count = (name) => () => (root.dataset[name] = Number(root.dataset[name] ?? 0) + 1);
     const pass = () => ctx.ui.pass({ name: 'Player 2', color: '#ff2d55' }, count('passed'));
     const round = () =>
-      ctx.round({ title: 'Round over', color: '#1f6fff', text: 'A line from the fixture.', points: '+3 points', picture: '<svg width="10" height="10"></svg>'.repeat(2), score: 'Three to nil' }, count('rounds'));
+      ctx.round({ title: 'Round over', color: '#1f6fff', text: 'A line from the fixture.', points: '+3 points', picture: '<svg width="10" height="10"></svg>'.repeat(2), score: 'Three to nil', look: 'Never shown' }, count('rounds'));
     ctx.on(root.querySelector('.hand-over'), 'click', pass);
     // A game has one card at a time. This asks for two, and the second must take the place of the first.
     ctx.on(root.querySelector('.round-over'), 'click', () => {
@@ -98,7 +100,8 @@ export default {
       save: () => (cells.includes(0) ? { cells, moves } : null),
       canUndo: () => moves.length > 0,
       undo() {
-        // Take back the player's last move and the reply to it.
+        // Take back the player's last move and the reply to it, or the reply still on its way.
+        stopReply();
         for (let n = cells[moves[moves.length - 1]] === 2 ? 2 : 1; n > 0; n--) cells[moves.pop()] = 0;
         render();
         ctx.changed();

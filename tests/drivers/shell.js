@@ -18,6 +18,8 @@ export default {
     score: '.app-result .sub >> nth=1',
     note: '.app-result .app-note',
     again: '.app-result [data-act="start"]',
+    /** The button that puts the card away and leaves the finished game on screen. Only some games ask for it. */
+    look: '.app-result [data-act="look"]',
     menu: '.app-result [data-act="menu"]',
   },
   /** The card over a game that has been paused. */

@@ -10,8 +10,8 @@ So the files here are not yet independent:
 
 - The files in `core/` share one script scope. They read each other's variables, and do not run on their own.
 - `core/base.css` and `core/hud.css` are page-wide. Their rules (`.card`, `.ov`, `.tip` and others) reach into any game that uses those names. A moved game picks other names, and a test holds it to that.
-- `checkers` and `chess` are closer to modules. Each is one self-running function that talks to the rest through `window.ARC` (see `core/arc.js`).
-- `four-in-a-row`, `tic-tac-toe`, `sudoku`, `dominoes` and `air-hockey` have moved. Each is a module on the app contract and knows nothing about the others.
+- `chess` is closer to a module. It is one self-running function that talks to the rest through `window.ARC` (see `core/arc.js`).
+- `four-in-a-row`, `tic-tac-toe`, `sudoku`, `dominoes`, `air-hockey` and `checkers` have moved. Each is a module on the app contract and knows nothing about the others.
 
 Step 3 replaces `window.ARC` with a real app contract and turns each folder into a module that knows nothing about the others. It is under way, one game at a time. Until it is done, treat the old files as a map of the original file.
 
@@ -53,12 +53,12 @@ games/<id>/       one folder per game
   meta.js         what the home screen needs: name, blurb, category, players, icon
   icon.svg        the picture on the game's home tile
 
-  a game on the contract (four-in-a-row, tic-tac-toe, sudoku, dominoes, air-hockey):
+  a game on the contract (four-in-a-row, tic-tac-toe, sudoku, dominoes, air-hockey, checkers):
   index.js        what the shell needs to run it: options, rules text, mount(ctx)
   engine.js       the rules and the computer player. Imports nothing, so Node can test it.
   style.css       its styles, scoped to the game by the build
 
-  an old game (checkers, chess):
+  the old game (chess):
   style.css       its styles
   markup.html     its screens, menus and overlays
   engine.js       rules and CPU, where the original kept them apart
@@ -69,7 +69,7 @@ Air Hockey's `engine.js` is not turn-based rules: it is the table, moved on a st
 
 A folder is a game when it has a `meta.js`. Nothing else lists the games. A game with no `index.js` is an old game, opened through the bridge.
 
-When a game moves, its old settings keep their old names. `shell/legacy.js` holds the short table that maps a moved game's option to the name the released file saved it under, so nobody's CPU level, Vanish switch or Dominoes target resets. Where the released file kept a value that is not a position in a list (a target of 100, say), the table says so, and the value is kept the way that file kept it. The same file keeps a Sudoku in progress where the released file kept it, and in the same shape, so a puzzle begun in one file opens in the other. It does the same for the wins and losses against the computer at Air Hockey, which the released file kept in an item of their own. Step 4 gives every game a save that lasts, and this table goes.
+When a game moves, its old settings keep their old names. `shell/legacy.js` holds the short table that maps a moved game's option to the name the released file saved it under, so nobody's CPU level, Vanish switch, Must jump switch or Dominoes target resets. Where the released file kept a value that is not a position in a list (a target of 100, say), the table says so, and the value is kept the way that file kept it. The same file keeps a Sudoku in progress where the released file kept it, and in the same shape, so a puzzle begun in one file opens in the other. It does the same for the wins and losses against the computer at Air Hockey, which the released file kept in an item of their own. Step 4 gives every game a save that lasts, and this table goes.
 
 ## How files are joined
 
