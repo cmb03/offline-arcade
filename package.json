@@ -12,7 +12,8 @@
     "release": "node build/release.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@playwright/test": "1.63.0",
+    "esbuild": "0.28.2"
   },
   "engines": {
     "node": ">=20.12"

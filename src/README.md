@@ -36,13 +36,16 @@ Air Hockey has no `style.css` of its own yet, and its script is in four files (`
 
 ## How files are joined
 
-Two markers, handled by `build/build.mjs`:
+Three markers, handled by `build/build.mjs`:
 
 | Marker | Replaced by |
 | --- | --- |
 | `{{> path}}` | the text of `src/path`, without its final newline |
 | `{{base64 path}}` | the bytes of `src/path`, base64 encoded |
+| `{{bundle path}}` | `src/path` and everything it imports, bundled into one minified script |
 
 A marker can sit on its own line or in the middle of one, and included files can include others. For example `games/chess/game.js` pulls in its own `style.css`, `tile.html`, `markup.html` and `engine.js`. Some `.html` fragments contain `${...}`: they sit inside a JavaScript template string once joined.
 
-Every file must end with a newline. Every file in this folder must be included exactly once; a test fails if one is orphaned.
+`{{bundle}}` is how the new shell and the games rebuilt on the app contract will come in. Nothing here uses it yet.
+
+Every text fragment must end with a newline. Every file in this folder must be used exactly once, as text or in a bundle; a test fails if one is orphaned.

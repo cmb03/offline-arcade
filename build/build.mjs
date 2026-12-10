@@ -1,60 +1,167 @@
 // Builds the one file people play: dist/offline-arcade.html.
 //
-// src/index.html is the page skeleton. Two markers pull the rest in:
+// src/index.html is the page skeleton. Three markers pull the rest in:
 //
 //   {{> path}}        the text of src/path, minus its final newline
 //   {{base64 path}}   the bytes of src/path, base64 encoded
+//   {{bundle path}}   src/path and everything it imports, bundled into one
+//                     script by esbuild and minified
 //
-// Included files may include others. Nothing else is transformed, so the
-// output is exactly the source fragments joined in skeleton order, and the
-// same source always gives the same bytes.
+// Included files may include others. The first two markers transform nothing,
+// so legacy fragments reach the output exactly as written. The same source
+// always gives the same bytes.
+//
+// How games get into a bundle. Code may import the module "arcade:games".
+// The build writes that module itself, from the folders it finds:
+//
+//   games/<id>/meta.js    imported up front, so the home screen can list the game
+//   games/<id>/index.js   reached only through load(), a dynamic import()
+//
+// With code splitting off, esbuild keeps every game in the one script but
+// wraps it so that its code runs the first time load() is called, not before.
+// tests/packaging.spec.js holds that true.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import * as esbuild from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SRC = path.join(ROOT, 'src');
 export const OUT = path.join(ROOT, 'dist', 'offline-arcade.html');
 
-const MARKER = /\{\{(>|base64) ([\w./-]+)\}\}/g;
+/** The name bundler overhead is filed under in the size accounting. */
+export const GLUE = '(bundler glue)';
 
-function resolve(file) {
-  const full = path.join(SRC, file);
-  if (path.relative(SRC, full).startsWith('..')) throw new Error(`${file}: outside src/`);
-  if (!fs.existsSync(full)) throw new Error(`${file}: no such file in src/`);
-  return full;
+const MARKER = /\{\{(>|base64|bundle) ([\w./-]+)\}\}/g;
+
+/** The games a bundle may load: every folder under games/ that has a meta.js. */
+export function discoverGames(src) {
+  const dir = path.join(src, 'games');
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(dir, entry.name, 'meta.js')))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** The source of "arcade:games": metas imported now, each game behind load(). */
+function gamesModule(src) {
+  const ids = discoverGames(src);
+  for (const id of ids) {
+    if (!fs.existsSync(path.join(src, 'games', id, 'index.js'))) throw new Error(`games/${id}: has meta.js but no index.js`);
+  }
+  const imports = ids.map((id, i) => `import meta${i} from './games/${id}/meta.js';`);
+  const entries = ids.map((id, i) => `  { meta: meta${i}, load: () => import('./games/${id}/index.js') },`);
+  return [...imports, 'export const games = [', ...entries, '];', ''].join('\n');
+}
+
+/** Text that must never appear in a script placed inline in an HTML page. */
+const UNSAFE_INLINE = [
+  [/<\/script/i, 'the text "</script"'],
+  [/<script/i, 'the text "<script"'],
+  [/<!--/, 'the text "<!--"'],
+  [/\bimport\s*\(/, 'an import() that was not bundled'],
+];
+
+async function bundle(src, entry) {
+  const result = await esbuild.build({
+    absWorkingDir: src,
+    entryPoints: [entry],
+    bundle: true,
+    format: 'iife',
+    splitting: false,
+    minify: true,
+    target: 'es2020',
+    charset: 'utf8',
+    legalComments: 'none',
+    loader: { '.css': 'text', '.html': 'text' },
+    write: false,
+    metafile: true,
+    logLevel: 'silent',
+    plugins: [
+      {
+        name: 'arcade-games',
+        setup(build) {
+          build.onResolve({ filter: /^arcade:games$/ }, () => ({ path: 'games', namespace: 'arcade' }));
+          build.onLoad({ filter: /.*/, namespace: 'arcade' }, () => ({ contents: gamesModule(src), resolveDir: src, loader: 'js' }));
+        },
+      },
+    ],
+  });
+  const text = result.outputFiles[0].text.replace(/\n$/, '');
+  for (const [pattern, what] of UNSAFE_INLINE) {
+    if (pattern.test(text)) throw new Error(`${entry}: the bundle contains ${what}, which is not safe in an inline script. Build that string another way.`);
+  }
+  const inputs = new Map();
+  for (const [file, info] of Object.entries(Object.values(result.metafile.outputs)[0].inputs)) {
+    if (!file.includes(':')) inputs.set(file, info.bytesInOutput);
+  }
+  return { text, inputs };
 }
 
 /**
- * Assembles the file from src/.
+ * Assembles the file from a source folder (src/ unless told otherwise),
+ * starting at its page skeleton (index.html unless told otherwise).
  * Returns { html, parts } where parts maps each source file to the bytes it
- * contributes to the output. The parts always add up to the size of html.
+ * contributes to the output. Bundler overhead is filed under GLUE. The parts
+ * always add up to the size of html.
  */
-export function build() {
+export async function build({ src = SRC, page = 'index.html' } = {}) {
   const parts = new Map();
+  const bundled = new Set();
   const count = (file, bytes) => parts.set(file, (parts.get(file) ?? 0) + bytes);
 
-  const expand = (file, trail) => {
+  const resolve = (file) => {
+    const full = path.join(src, file);
+    if (path.relative(src, full).startsWith('..')) throw new Error(`${file}: outside the source folder`);
+    if (!fs.existsSync(full)) throw new Error(`${file}: no such file in the source folder`);
+    return full;
+  };
+
+  const expand = async (file, trail) => {
     if (trail.includes(file)) throw new Error(`include loop: ${[...trail, file].join(' > ')}`);
     const raw = fs.readFileSync(resolve(file), 'utf8');
     if (!raw.endsWith('\n')) throw new Error(`${file}: must end with a newline`);
     const text = raw.slice(0, -1);
 
     let own = Buffer.byteLength(text);
-    const expanded = text.replace(MARKER, (marker, kind, target) => {
+    let expanded = '';
+    let from = 0;
+    for (const match of text.matchAll(MARKER)) {
+      const [marker, kind, target] = match;
       own -= Buffer.byteLength(marker);
-      if (kind === '>') return expand(target, [...trail, file]);
-      const encoded = fs.readFileSync(resolve(target)).toString('base64');
-      count(target, encoded.length);
-      return encoded;
-    });
+      expanded += text.slice(from, match.index);
+      from = match.index + marker.length;
+      if (kind === '>') {
+        expanded += await expand(target, [...trail, file]);
+      } else if (kind === 'base64') {
+        const encoded = fs.readFileSync(resolve(target)).toString('base64');
+        count(target, encoded.length);
+        expanded += encoded;
+      } else {
+        resolve(target);
+        const made = await bundle(src, target);
+        let named = 0;
+        for (const [input, bytes] of made.inputs) {
+          if (bundled.has(input)) throw new Error(`${input}: bundled twice`);
+          bundled.add(input);
+          count(input, bytes);
+          named += bytes;
+        }
+        count(GLUE, Buffer.byteLength(made.text) - named);
+        expanded += made.text;
+      }
+    }
+    expanded += text.slice(from);
+    if (bundled.has(file)) throw new Error(`${file}: both included as text and bundled`);
     count(file, own);
     return expanded;
   };
 
-  const html = expand('index.html', []) + '\n';
-  count('index.html', 1);
+  const html = (await expand(page, [])) + '\n';
+  count(page, 1);
   if (html.includes('{{')) throw new Error('unexpanded "{{" left in the output: check the marker spelling');
 
   const total = [...parts.values()].reduce((a, b) => a + b, 0);
@@ -65,15 +172,15 @@ export function build() {
 export const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 
 /** Builds and writes dist/offline-arcade.html. */
-export function writeBuild() {
-  const result = build();
+export async function writeBuild() {
+  const result = await build();
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, result.html);
   return result;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { html } = writeBuild();
+  const { html } = await writeBuild();
   const bytes = Buffer.byteLength(html).toLocaleString('en-US');
   console.log(`${path.relative(ROOT, OUT)}  ${bytes} bytes  sha256 ${sha256(html).slice(0, 16)}`);
 }

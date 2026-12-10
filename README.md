@@ -33,10 +33,10 @@ The single file is now built from source and checked by automated offline tests.
 
 ## Build it yourself
 
-The source lives in [`src/`](./src/): a small shared core, one folder per game, and the two fonts. A dependency-free Node script joins it into the single file.
+The source lives in [`src/`](./src/): a small shared core, one folder per game, and the two fonts. A short Node script joins it into the single file. Nothing from the build tools ends up in that file.
 
 ```
-npm ci            # installs the test runner; the build itself needs only Node
+npm ci            # installs the two dev tools: a bundler (esbuild) and a test runner (Playwright)
 npm run build     # writes dist/offline-arcade.html
 npm test          # builds, then plays every game in a headless browser
 npm run size      # shows where the bytes go
