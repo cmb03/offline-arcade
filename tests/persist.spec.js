@@ -8,6 +8,7 @@ import dominoes from './drivers/dominoes.js';
 import airHockey from './drivers/air-hockey.js';
 import checkers from './drivers/checkers.js';
 import chess from './drivers/chess.js';
+import home from './drivers/home.js';
 
 test('settings survive a reload', async ({ page, arcade, press }) => {
   await press(ticTacToe.tile);
@@ -230,6 +231,31 @@ test('a Sudoku begun in the released file is picked up, and that file can still 
   const fresh = await page.evaluate(() => JSON.parse(localStorage.getItem('tth-set')).sdSave);
   expect(fresh.p).not.toEqual(given);
   expect(fresh.lvl).toBe(2);
+});
+
+test('what the arcade does not know about is kept when it saves', async ({ page, arcade, press }) => {
+  // The released file, or a later one, may keep things this file has no use
+  // for. Saving a setting must not throw them away.
+  await page.evaluate(() => localStorage.setItem('tth-set', JSON.stringify({ c4l: 2, later: { wins: 3 }, odd: 'x' })));
+  await page.reload();
+  await press(fourInARow.tile);
+  await press(fourInARow.option('level', 0));
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('tth-set')));
+  expect(after).toMatchObject({ c4l: 0, later: { wins: 3 }, odd: 'x' });
+});
+
+test('a kept Sudoku that has lost its solution is not offered, and nothing breaks', async ({ page, arcade, press }) => {
+  // Half a save is worse than none: without the solution, no digit could be
+  // judged. It is left alone and a new puzzle can be started.
+  const { given } = makePuzzle(1);
+  await page.evaluate((kept) => localStorage.setItem('tth-set', JSON.stringify(kept)), { sdSave: { p: given, v: given, n: Array(81).fill(0), lvl: 1, el: 10, err: 0, hints: 0 } });
+  await page.reload();
+  await expect(page.locator(home.unfinished)).toBeHidden();
+  await press(sudoku.tile);
+  await expect(page.locator(sudoku.menu)).toBeVisible();
+  await expect(page.locator(sudoku.resume)).toBeHidden();
+  await press(sudoku.start[1]);
+  expect((await grid(page)).filter(Boolean).length).toBeGreaterThan(0);
 });
 
 test('the arcade still works when storage is unavailable', async ({ page, press }) => {
