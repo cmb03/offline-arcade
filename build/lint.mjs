@@ -6,8 +6,8 @@
 // the shell hands it (docs/contract.md). That is what lets the shell pause a
 // game and clear up after it. This lint finds the calls that would go round
 // ctx. It reads text, not syntax: a banned word counts wherever it appears
-// outside a comment. Only files that reach the output through a bundle are
-// checked. The old fragments are not.
+// outside a comment. Only game files that reach the output through a bundle
+// are checked.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

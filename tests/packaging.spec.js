@@ -11,6 +11,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { build } from '../build/build.mjs';
 import { ARCADE_URL } from './support/arcade.js';
+import { steadyReloads } from './support/storage.js';
 import { games } from './drivers/index.js';
 import home from './drivers/home.js';
 import sudoku from './drivers/sudoku.js';
@@ -127,7 +128,8 @@ test('the real arcade runs no game until it is opened', async ({ page, hasTouch 
   }
 });
 
-test('a game the phone kept is offered on the home screen without running it', async ({ page }) => {
+test('a game the phone kept is offered on the home screen without running it', async ({ page }, testInfo) => {
+  steadyReloads(page, testInfo);
   // A Sudoku in progress, kept the way the arcade keeps it.
   const { given, solution } = makePuzzle(1);
   await page.goto(ARCADE_URL);

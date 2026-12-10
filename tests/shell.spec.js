@@ -6,8 +6,14 @@ import { TEST_ARCADE_URL } from './support/test-arcade.js';
 import { repaints, setHidden } from './support/leaks.js';
 import { turns, loop, full, countTones } from './drivers/fixtures.js';
 import home from './drivers/home.js';
+import { steadyReloads } from './support/storage.js';
 
 const test = base.extend({
+  /** The page, with reloads guarded against a browser fault (see support/storage.js). */
+  page: async ({ page }, use, testInfo) => {
+    steadyReloads(page, testInfo);
+    await use(page);
+  },
   /** Opens the test arcade. The test fails if anything is logged as an error. */
   arcade: async ({ page }, use) => {
     const problems = [];
@@ -812,10 +818,11 @@ test('the Sound switch is the arcade-wide one', async ({ page, arcade, press }) 
   await press(turns.start[1]);
   await press(turns.cell(0));
   await expect.poll(() => turns.cells(page)).toBe('PR---');
-  // The game still asks for its sounds. Whether they play is the old core's
-  // decision, and its own switch now reads Off as well.
-  expect(await tones()).toBeGreaterThan(0);
-  expect(await page.evaluate(() => window.ARC.S.snd)).toBe(0);
+  // The game still asks for its sounds. The shell plays none of them, and
+  // the switch is kept where the released file kept it.
+  expect(await turns.asked(page)).toBeGreaterThan(0);
+  expect(await tones()).toBe(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tth-set')).snd)).toBe(0);
 
   await page.reload();
   await press(turns.tile);

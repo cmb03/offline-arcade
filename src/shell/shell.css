@@ -1,6 +1,6 @@
 /* The screen a game built on the app contract is shown on, and the shell's
    own screens around it. The card, button and option styles they use are
-   still in src/core. They move here when the old core goes. */
+   the page-wide ones in page.css. */
 .app {
   position: fixed;
   inset: 0;

@@ -7,9 +7,8 @@
 //   {{bundle path}}   src/path and everything it imports, bundled into one
 //                     script by esbuild and minified
 //
-// Included files may include others. The first two markers transform nothing,
-// so legacy fragments reach the output exactly as written. The same source
-// always gives the same bytes.
+// Included files may include others. The first two markers transform
+// nothing. The same source always gives the same bytes.
 //
 // How games get into a bundle. Code may import the module "arcade:games".
 // The build writes that module itself, from the folders it finds:
@@ -58,11 +57,11 @@ function gamesModule(src, extra) {
   ];
   const repeat = found.find(([id], i) => found.findIndex(([other]) => other === id) !== i);
   if (repeat) throw new Error(`two games are called ${repeat[0]}`);
-  // Until step 3 ends, a game with no index.js is an old game. It gets no
-  // load() and the shell opens it through its bridge, src/shell/legacy.js.
-  const isNew = (dir) => fs.existsSync(path.join(src, dir, 'index.js'));
+  // Every game runs on the app contract, so every game needs an index.js.
+  const missing = found.find(([, dir]) => !fs.existsSync(path.join(src, dir, 'index.js')));
+  if (missing) throw new Error(`games/${missing[0]}: has a meta.js but no index.js, so the shell could not open it`);
   const imports = found.map(([, dir], i) => `import meta${i} from '${dir}/meta.js';`);
-  const entries = found.map(([, dir], i) => `  { meta: meta${i}${isNew(dir) ? `, load: () => import('${dir}/index.js')` : ''} },`);
+  const entries = found.map(([, dir], i) => `  { meta: meta${i}, load: () => import('${dir}/index.js') },`);
   return [...imports, 'export const games = [', ...entries, '];', ''].join('\n');
 }
 
@@ -155,7 +154,7 @@ async function bundle(src, entry, extra) {
  * Returns { html, parts, bundled }. parts maps each source file to the bytes
  * it contributes to the output. Bundler overhead is filed under GLUE. The
  * parts always add up to the size of html. bundled is the set of files that
- * came in through a bundle: the new code, as opposed to the old fragments.
+ * came in through a bundle, as opposed to text such as the fonts.
  */
 export async function build({ src = SRC, page = 'index.html', extraGames = [] } = {}) {
   const parts = new Map();

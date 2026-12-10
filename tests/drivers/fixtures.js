@@ -14,6 +14,8 @@ export const turns = {
   /** One character per cell: - empty, P the player, R the reply. */
   cells: (page) => page.locator('.g-turns .cell').evaluateAll((cells) => cells.map((c) => '-PR'[c.dataset.v]).join('')),
   ticks: async (page) => Number((await data('.g-turns', 'ticks')(page)) ?? 0),
+  /** How many notes the game has asked the shell to play. */
+  asked: async (page) => Number((await data('.g-turns', 'asked')(page)) ?? 0),
   /** How many of the game's 100 ms clock ticks passed between the last move and its reply, which is due after 300 ms. */
   waited: async (page) => Number(await data('.g-turns', 'waited')(page)),
   /** What the game was started with, as text: the level's position, the Wild rule's position, the number of people. */
@@ -79,14 +81,18 @@ export const faulty = {
   button: '.g-faulty .boom',
 };
 
-/** Counts the sounds the arcade is asked to play from now on. Returns a function that reads the count. */
+/**
+ * Counts the notes the arcade plays from now on: each note is one
+ * oscillator made by the page's sound. Call it before the first tap in a
+ * game. Returns a function that reads the count.
+ */
 export async function countTones(page) {
   await page.evaluate(() => {
-    const real = window.ARC.tone;
+    const real = AudioContext.prototype.createOscillator;
     window.__tones = 0;
-    window.ARC.tone = (...args) => {
+    AudioContext.prototype.createOscillator = function (...args) {
       window.__tones++;
-      return real(...args);
+      return real.apply(this, args);
     };
   });
   return () => page.evaluate(() => window.__tones);
