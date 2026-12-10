@@ -77,7 +77,7 @@ ${table(['Part', 'Bytes', 'Share'], overall)}
 
 ${table(['Game', 'Home tile', 'Style', 'Markup', 'Engine', 'Other script', 'Total'], perGame)}
 
-The figure for Chess is approximate, because it is still a fragment of the original file. A game's figure becomes exact when it moves onto the app contract. The other six have; for a moved game, "Other script" is its \`index.js\` and "Markup" is nothing, because it builds its own screen. "Core" is the shell's share: the new shell, the old shared code, the page skeleton and bundler overhead.
+Every game is on the app contract, so each figure is exact. "Other script" is a game's \`index.js\`, and "Markup" is nothing, because each game builds its own screen. "Core" is the shell's share: the new shell, the old shared code, the page skeleton and bundler overhead.
 `;
 }
 

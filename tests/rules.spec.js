@@ -1,5 +1,7 @@
 // Engine correctness, checked against references the game did not produce.
-import { test, expect } from './support/arcade.js';
+// Runs in Node: Chess's engine.js imports nothing, so the test imports it.
+import { test, expect } from '@playwright/test';
+import { fromFen, perft } from '../src/games/chess/engine.js';
 
 // Standard perft positions and node counts from the chess programming literature.
 // Each count is the number of legal move sequences of that length from the position.
@@ -14,11 +16,8 @@ const PERFT = [
 test.describe('chess move generation', () => {
   test.describe.configure({ timeout: 120_000 });
   for (const { name, fen, counts } of PERFT) {
-    test(`perft: ${name}`, async ({ page, arcade }) => {
-      const got = await page.evaluate(
-        ({ fen, depth }) => Array.from({ length: depth }, (_, i) => window.__chessPerft(i + 1, window.__chessFen(fen))),
-        { fen, depth: counts.length },
-      );
+    test(`perft: ${name}`, () => {
+      const got = counts.map((_, i) => perft(fromFen(fen), i + 1));
       expect(got).toEqual(counts);
     });
   }

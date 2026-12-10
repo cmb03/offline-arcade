@@ -43,6 +43,7 @@
 .app-menu,
 .app-result,
 .app-pass,
+.app-choose,
 .app-pause {
   z-index: 7;
 }
@@ -88,9 +89,36 @@
 .app-rules {
   z-index: 8;
 }
+/* The chooser's items: up to four in a row, each a square button with a picture over its name. */
+.app-items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.app-items button {
+  aspect-ratio: 1;
+  border: 3px solid #2a1a10;
+  border-radius: 14px;
+  background: #2a6b66;
+  box-shadow: 0 4px 0 #2a1a10;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  touch-action: manipulation;
+}
+.app-items small {
+  font: 700 11px Rubik, system-ui;
+  color: #fff3dc;
+}
 /* Buttons as wide as the card, spaced as the old menus spaced them. */
 .app-menu .wide,
-.app-rules .wide {
+.app-rules .wide,
+.app-choose .wide {
   width: 100%;
 }
 .app-menu [data-act='resume'] {

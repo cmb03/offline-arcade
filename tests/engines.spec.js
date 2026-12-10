@@ -11,6 +11,7 @@ import * as sudoku from '../src/games/sudoku/engine.js';
 import * as dominoes from '../src/games/dominoes/engine.js';
 import * as hockey from '../src/games/air-hockey/engine.js';
 import * as checkers from '../src/games/checkers/engine.js';
+import * as chess from '../src/games/chess/engine.js';
 import { diceFor } from './support/dominoes-deck.js';
 import { solve as judge, isConsistent } from './support/sudoku-solver.js';
 
@@ -1164,5 +1165,296 @@ test.describe('Checkers', () => {
     expect(finished).toBeGreaterThan(16);
     expect(taken).toBeGreaterThan(300);
     expect(crowned).toBeGreaterThan(30);
+  });
+});
+
+test.describe('Chess', () => {
+  const { start, fromFen, legal, make, inCheck, attacked, choose, key, lowMaterial, squareName } = chess;
+  // Move generation is checked against published counts in rules.spec.js. These tests name the rules one by one.
+  /** A square's number from its name: a8 is 0, h1 is 63. */
+  const sq = (name) => 'abcdefgh'.indexOf(name[0]) + (8 - Number(name[1])) * 8;
+  /** A move as text: from, to, and what a pawn becomes, such as "e7e8q". */
+  const said = (m) => (m ? squareName(m.f) + squareName(m.t) + m.pr.toLowerCase() : 'none');
+  /** Every legal move in a position, as text, sorted. */
+  const moves = (fen) => legal(fromFen(fen)).map(said).sort();
+  const from = (fen, square) => moves(fen).filter((m) => m.startsWith(square));
+  /** Plays moves given as text, from a position given as FEN or the start. */
+  const after = (list, st = start()) => list.reduce((s, text) => make(s, legal(s).find((m) => said(m) === text) ?? assert.fail(text)), st);
+  const assert = { fail: (text) => { throw new Error(`not a legal move: ${text}`); } };
+  // The clock never runs out, so the computer always looks as far as its level lets it.
+  const still = { random: () => 0, now: () => 0 };
+
+  test('the engine imports nothing', () => {
+    expect(fs.readFileSync(path.join(games, 'chess', 'engine.js'), 'utf8')).not.toMatch(/^\s*import\b|\bimport\s*\(/m);
+  });
+
+  test('the game starts from the usual position, White to move, with twenty first moves', () => {
+    const st = start();
+    expect(st).toEqual(fromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -'));
+    expect(st.hm).toBe(0);
+    expect(legal(st).map(said).sort()).toEqual(
+      ['a2a3', 'a2a4', 'b1a3', 'b1c3', 'b2b3', 'b2b4', 'c2c3', 'c2c4', 'd2d3', 'd2d4', 'e2e3', 'e2e4', 'f2f3', 'f2f4', 'g1f3', 'g1h3', 'g2g3', 'g2g4', 'h2h3', 'h2h4'],
+    );
+    expect(inCheck(st)).toBe(false);
+  });
+
+  test('each piece moves its own way, and none lands on its own side', () => {
+    expect(from('4k3/8/8/8/3N4/8/8/4K3 w - -', 'd4')).toEqual(['d4b3', 'd4b5', 'd4c2', 'd4c6', 'd4e2', 'd4e6', 'd4f3', 'd4f5']);
+    expect(from('4k3/8/8/8/8/8/8/R3K3 w - -', 'a1')).toEqual(['a1a2', 'a1a3', 'a1a4', 'a1a5', 'a1a6', 'a1a7', 'a1a8', 'a1b1', 'a1c1', 'a1d1']);
+    expect(from('4k3/8/8/8/8/8/1P6/B3K3 w - -', 'a1')).toEqual([]);
+    expect(from('4k3/8/8/8/3Q4/8/8/4K3 w - -', 'd4')).toHaveLength(27);
+    // A bishop stops at the first piece in its way, and takes it if it is the other side's.
+    expect(from('4k3/8/5p2/8/3B4/8/8/4K3 w - -', 'd4')).toEqual(['d4a1', 'd4a7', 'd4b2', 'd4b6', 'd4c3', 'd4c5', 'd4e3', 'd4e5', 'd4f2', 'd4f6', 'd4g1']);
+  });
+
+  test('a pawn steps forward, two from its first row, takes on the diagonal, and is blocked by anything in front', () => {
+    expect(from('4k3/8/8/8/8/8/4P3/4K3 w - -', 'e2')).toEqual(['e2e3', 'e2e4']);
+    expect(from('4k3/8/8/8/8/4P3/8/4K3 w - -', 'e3')).toEqual(['e3e4']);
+    expect(from('4k3/8/8/8/4n3/8/4P3/4K3 w - -', 'e2')).toEqual(['e2e3']);
+    expect(from('4k3/8/8/8/8/4n3/4P3/4K3 w - -', 'e2')).toEqual([]);
+    expect(from('4k3/8/8/8/8/3b1N2/4P3/4K3 w - -', 'e2')).toEqual(['e2d3', 'e2e3', 'e2e4']);
+    // Black's pawns go the other way.
+    expect(from('4k3/4p3/8/8/8/8/8/4K3 b - -', 'e7')).toEqual(['e7e5', 'e7e6']);
+  });
+
+  test('a pawn that reaches the far row may become a queen, rook, bishop or knight, and nothing else', () => {
+    expect(from('4k3/1P6/8/8/8/8/8/4K3 w - -', 'b7')).toEqual(['b7b8b', 'b7b8n', 'b7b8q', 'b7b8r']);
+    expect(from('1r2k3/P7/8/8/8/8/8/4K3 w - -', 'a7')).toEqual(['a7a8b', 'a7a8n', 'a7a8q', 'a7a8r', 'a7b8b', 'a7b8n', 'a7b8q', 'a7b8r']);
+    expect(after(['a7b8n'], fromFen('1r2k3/P7/8/8/8/8/8/4K3 w - -')).b[sq('b8')]).toBe('N');
+    expect(after(['b2b1q'], fromFen('4k3/8/8/8/8/8/1p6/4K3 b - -')).b[sq('b1')]).toBe('q');
+  });
+
+  test('en passant takes a pawn that has just jumped two, and only on the very next move', () => {
+    const jumped = after(['e2e4', 'a7a6', 'e4e5', 'd7d5']);
+    expect(squareName(jumped.ep)).toBe('d6');
+    expect(legal(jumped).map(said)).toContain('e5d6');
+    const taken = after(['e5d6'], jumped);
+    expect(taken.b[sq('d5')]).toBe('');
+    expect(taken.b[sq('d6')]).toBe('P');
+    // A move elsewhere lets the chance go.
+    expect(legal(after(['a2a3', 'a6a5'], jumped)).map(said)).not.toContain('e5d6');
+    // A pawn that steps one leaves no chance at all.
+    expect(after(['e2e4', 'd7d6']).ep).toBe(-1);
+    // A position written down with its en passant square offers the same capture.
+    expect(squareName(fromFen('4k3/8/8/3pP3/8/8/8/4K3 w - d6').ep)).toBe('d6');
+    expect(moves('4k3/8/8/3pP3/8/8/8/4K3 w - d6')).toContain('e5d6');
+    expect(moves('4k3/8/8/3pP3/8/8/8/4K3 w - -')).not.toContain('e5d6');
+  });
+
+  test('a king may castle either way across empty squares, and the rook comes round', () => {
+    const open = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq -';
+    expect(from(open, 'e1')).toEqual(['e1c1', 'e1d1', 'e1d2', 'e1e2', 'e1f1', 'e1f2', 'e1g1']);
+    const short = after(['e1g1'], fromFen(open));
+    expect([short.b[sq('g1')], short.b[sq('f1')], short.b[sq('h1')], short.cs]).toEqual(['K', 'R', '', 'kq']);
+    const long = after(['e8c8'], fromFen('r3k2r/8/8/8/8/8/8/R3K2R b KQkq -'));
+    expect([long.b[sq('c8')], long.b[sq('d8')], long.b[sq('a8')], long.cs]).toEqual(['k', 'r', '', 'KQ']);
+    // Not with a piece in the way.
+    expect(from('r3k2r/8/8/8/8/8/8/RN2K1NR w KQkq -', 'e1')).not.toEqual(expect.arrayContaining(['e1c1']));
+    expect(from('r3k2r/8/8/8/8/8/8/RN2K1NR w KQkq -', 'e1')).not.toEqual(expect.arrayContaining(['e1g1']));
+  });
+
+  test('no castling out of check, through an attacked square, into check, or once the right is gone', () => {
+    const castles = (fen) => from(fen, 'e1').filter((m) => m === 'e1g1' || m === 'e1c1');
+    expect(castles('r3k2r/8/8/8/8/8/8/R3K2R w KQkq -')).toEqual(['e1c1', 'e1g1']);
+    expect(castles('r3k2r/8/8/8/4q3/8/8/R3K2R w KQkq -')).toEqual([]);
+    expect(castles('r3kr2/8/8/8/8/8/8/R3K2R w KQq -')).toEqual(['e1c1']);
+    expect(castles('r3k1r1/8/8/8/8/8/8/R3K2R w KQq -')).toEqual(['e1c1']);
+    expect(castles('r2rk3/8/8/8/8/8/8/R3K2R w KQk -')).toEqual(['e1g1']);
+    // The square next to the rook on the long side may be attacked: only the king's path counts.
+    expect(castles('rr2k3/8/8/8/8/8/8/R3K2R w KQ -')).toEqual(['e1c1', 'e1g1']);
+    expect(castles('r3k2r/8/8/8/8/8/8/R3K2R w Q -')).toEqual(['e1c1']);
+    // A king that moves loses both rights; a rook that moves, or is taken, loses its own.
+    expect(after(['e1e2'], fromFen('r3k2r/8/8/8/8/8/8/R3K2R w KQkq -')).cs).toBe('kq');
+    expect(after(['h1h2'], fromFen('r3k2r/8/8/8/8/8/8/R3K2R w KQkq -')).cs).toBe('Qkq');
+    expect(after(['a1a8'], fromFen('r3k2r/8/8/8/8/8/8/R3K2R w KQkq -')).cs).toBe('Kk');
+  });
+
+  test('no move may leave the mover in check: a pinned piece stays, and a king in check must be helped', () => {
+    expect(from('4r2k/8/8/8/8/8/4B3/4K3 w - -', 'e2')).toEqual([]);
+    // A pinned rook may still move along the line of the pin.
+    expect(from('4r2k/8/8/8/8/8/4R3/4K3 w - -', 'e2')).toEqual(['e2e3', 'e2e4', 'e2e5', 'e2e6', 'e2e7', 'e2e8']);
+    expect(moves('7k/8/8/8/8/8/8/r3K3 w - -')).toEqual(['e1d2', 'e1e2', 'e1f2']);
+    // Block, take, or step away.
+    expect(moves('7k/8/8/8/8/8/2B5/r3K3 w - -')).toEqual(['c2b1', 'c2d1', 'e1d2', 'e1e2', 'e1f2']);
+    // A queen pinned along the first row may slide along it, and take the rook, but go nowhere else.
+    expect(moves('7k/8/8/8/8/8/8/r2QK3 w - -')).toEqual(['d1a1', 'd1b1', 'd1c1', 'e1d2', 'e1e2', 'e1f1', 'e1f2']);
+    expect(inCheck(fromFen('7k/8/8/8/8/8/8/r3K3 w - -'))).toBe(true);
+    // The rook's line stops at the king: it reaches b1 but not h1.
+    expect(attacked(fromFen('7k/8/8/8/8/8/8/r3K3 w - -').b, sq('b1'), 'b')).toBe(true);
+    expect(attacked(fromFen('7k/8/8/8/8/8/8/r3K3 w - -').b, sq('h1'), 'b')).toBe(false);
+  });
+
+  test('a side with no legal move is mated if in check, and stalemated if not', () => {
+    const mate = after(['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+    expect([legal(mate).length, inCheck(mate)]).toEqual([0, true]);
+    const stale = fromFen('7k/5Q2/6K1/8/8/8/8/8 b - -');
+    expect([legal(stale).length, inCheck(stale)]).toEqual([0, false]);
+  });
+
+  test('a move leaves the position it was given alone, and counts the moves since a capture or a pawn move', () => {
+    const st = start();
+    const copy = structuredClone(st);
+    const next = after(['g1f3'], st);
+    expect(st).toEqual(copy);
+    expect([next.t, next.hm]).toEqual(['b', 1]);
+    expect(after(['b8c6'], next).hm).toBe(2);
+    expect(after(['b8c6', 'e2e4'], next).hm).toBe(0);
+    expect(after(['e2e4', 'd7d5', 'e4d5']).hm).toBe(0);
+    // A capture by a piece resets the count too.
+    expect(after(['e2e4', 'e7e5', 'g1f3', 'b8c6']).hm).toBe(2);
+    expect(after(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f3e5']).hm).toBe(0);
+    expect(after(['g1f3', 'g8f6', 'f3g1', 'f6g8']).hm).toBe(4);
+  });
+
+  test('the key tells positions apart by board, side to move, castling and en passant, and nothing else', () => {
+    const back = after(['g1f3', 'g8f6', 'f3g1', 'f6g8']);
+    expect(key(back)).toBe(key(start()));
+    expect(key(after(['g1f3']))).not.toBe(key(start()));
+    expect(key(fromFen('4k3/8/8/8/8/8/8/4K3 w - -'))).not.toBe(key(fromFen('4k3/8/8/8/8/8/8/4K3 b - -')));
+    expect(key(fromFen('r3k3/8/8/8/8/8/8/4K3 b q -'))).not.toBe(key(fromFen('r3k3/8/8/8/8/8/8/4K3 b - -')));
+    expect(key(fromFen('4k3/8/8/3pP3/8/8/8/4K3 w - d6'))).not.toBe(key(fromFen('4k3/8/8/3pP3/8/8/8/4K3 w - -')));
+  });
+
+  test('too little left to mate: kings alone, or with one knight or one bishop between them', () => {
+    const b = (fen) => fromFen(fen).b;
+    expect(lowMaterial(b('4k3/8/8/8/8/8/8/4K3 w - -'))).toBe(true);
+    expect(lowMaterial(b('4k3/8/8/8/8/8/8/4KN2 w - -'))).toBe(true);
+    expect(lowMaterial(b('4kb2/8/8/8/8/8/8/4K3 w - -'))).toBe(true);
+    expect(lowMaterial(b('4k3/8/8/8/8/8/8/4KNN1 w - -'))).toBe(false);
+    expect(lowMaterial(b('4kb2/8/8/8/8/8/8/4KB2 w - -'))).toBe(false);
+    expect(lowMaterial(b('4k3/8/8/8/8/8/4P3/4K3 w - -'))).toBe(false);
+    expect(lowMaterial(b('4k3/8/8/8/8/8/8/4KR2 w - -'))).toBe(false);
+  });
+
+  test('Medium and Hard take a mate in one and stop one; Easy looks only at what it can take, so it misses it', () => {
+    // White mates on the back row with the rook.
+    for (const level of [1, 2]) expect(said(choose(fromFen('6k1/5ppp/8/8/8/8/8/R5K1 w - -'), level, still))).toBe('a1a8');
+    expect(said(choose(fromFen('6k1/5ppp/8/8/8/8/8/R5K1 w - -'), 0, still))).not.toBe('a1a8');
+    // Black must answer that threat: only Rd8 or a hole for the king keeps it alive. Medium and Hard see it coming.
+    for (const level of [1, 2]) {
+      const reply = choose(fromFen('3r2k1/5ppp/8/8/8/8/8/R5K1 b - -'), level, still);
+      const next = make(fromFen('3r2k1/5ppp/8/8/8/8/8/R5K1 b - -'), reply);
+      expect(legal(next).filter((m) => !legal(make(next, m)).length && inCheck(make(next, m)))).toEqual([]);
+    }
+  });
+
+  test('the computer takes a piece left hanging, and has nothing to say with no move or one', () => {
+    for (const level of [0, 1, 2]) expect(said(choose(fromFen('4k3/8/8/3q4/8/8/8/3RK3 w - -'), level, still))).toBe('d1d5');
+    expect(choose(after(['f2f3', 'e7e5', 'g2g4', 'd8h4']), 2, still)).toBeUndefined();
+    // With one move it does not think at all, so the clock is never read.
+    let read = 0;
+    expect(moves('7k/8/8/8/8/pp6/P4q2/7K w - -')).toEqual(['a2b3']);
+    expect(said(choose(fromFen('7k/8/8/8/8/pp6/P4q2/7K w - -'), 2, { random: () => 0, now: () => read++ }))).toBe('a2b3');
+    expect(read).toBe(0);
+  });
+
+  // Positions from real play, with the move the released file's computer chose in each, its dice at 0 and
+  // time to spare. Between them they tell apart a search that is broken in any of fifteen ways: the worst
+  // move picked, no look at captures at the end, a judgement made for White only or without where pieces
+  // stand, a window mixed up, Medium or Hard too shallow, no mate seen, a knight worth a bishop, a cheap
+  // queen, a promotion ignored. In the last, Black is a queen up, and a search that counts a stalemate
+  // as a win steers towards giving White one.
+  const CHOSEN = [
+    ['3rr1k1/p7/4b2p/1p1pBpp1/3P4/P4N2/2P4P/3R2K1 w - -', 2, 'h2h3'],
+    ['r1b2rk1/pppp3p/3b2p1/3pNp2/8/P2P2B1/1PP1K2P/2R5 b - -', 0, 'f5f4'],
+    ['2k5/1R6/2p1P1p1/6p1/1P1b4/6PP/2r5/5K2 w - -', 0, 'e6e7'],
+    ['2r5/1pQp1p2/p3k3/8/4P3/BP6/P1P3B1/5K2 w - -', 1, 'c7d6'],
+    ['8/k1p5/8/6q1/8/8/7K/8 b - -', 2, 'a7b8'],
+  ];
+
+  test('the computer chooses the move the released file chose, in positions from real play', () => {
+    for (const [fen, level, move] of CHOSEN) expect(`${fen} ${level} ${said(choose(fromFen(fen), level, still))}`).toBe(`${fen} ${level} ${move}`);
+  });
+
+  test("Easy's dice count for a lot, Medium's and Hard's hardly at all", () => {
+    // A pawn hangs on d5, and the knight can take it. The dice favour every move but that one.
+    const st = fromFen('4k3/8/8/3p4/8/2N5/8/4K3 w - -');
+    const count = legal(st).length;
+    const against = () => {
+      let roll = 0;
+      // The computer rolls once for each move, each time it looks. The taking move is always first: it looks at
+      // captures first, and then at the best move so far.
+      return { random: () => (roll++ % count === 0 ? 0 : 0.999), now: () => 0 };
+    };
+    for (const level of [0, 1, 2]) expect(said(choose(st, level, still))).toBe('c3d5');
+    expect(said(choose(st, 0, against()))).not.toBe('c3d5');
+    expect(said(choose(st, 1, against()))).toBe('c3d5');
+    expect(said(choose(st, 2, against()))).toBe('c3d5');
+
+    // Two positions from games the computer played, with more to weigh. With the same dice against it, each
+    // level still plays the move it plays on steady dice.
+    for (const [fen, level, move] of [
+      ['2k1rb1r/1pp1p1p1/p7/4p2p/8/3B4/PPPK1PPP/R1B4R w - -', 1, 'h1e1'],
+      ['4rb1r/1ppk1p1p/p1n4p/4p3/P3P3/3B1N1P/1PP2PP1/4RRK1 w - -', 2, 'd3c4'],
+    ]) {
+      const busy = fromFen(fen);
+      const moves = legal(busy).length;
+      let roll = 0;
+      const dice = { random: () => (roll++ % moves === 0 ? 0 : 0.999), now: () => 0 };
+      expect(said(choose(busy, level, still))).toBe(move);
+      expect(said(choose(busy, level, dice))).toBe(move);
+    }
+  });
+
+  test('the computer thinks until its time is up, and plays the best move it had finished looking at', () => {
+    // A clock that is already past the time after the first look: Hard plays what one move ahead found.
+    const st = fromFen('6k1/5ppp/8/8/8/8/8/R5K1 w - -');
+    let reads = 0;
+    const late = { random: () => 0, now: () => (reads++ === 0 ? 0 : 1e9) };
+    const quick = choose(st, 2, late);
+    expect(legal(st).map(said)).toContain(said(quick));
+    expect(reads).toBeGreaterThan(1);
+    // One move ahead it does not see the mate, which it finds with time to spare.
+    expect(said(quick)).not.toBe('a1a8');
+    expect(said(choose(st, 2, still))).toBe('a1a8');
+
+    // Here a clock that runs out after the computer has looked at it 18 times stops it part way through its
+    // deepest look. It plays the best move of the last look it finished, not the best of the half-finished one.
+    const busy = fromFen('3rr1k1/p7/4b2p/1p1pBpp1/3P4/P4N2/2P4P/3R2K1 w - -');
+    let looks = 0;
+    expect(said(choose(busy, 2, { random: () => 0, now: () => (looks++ < 18 ? 0 : 1e9) }))).toBe('e5f6');
+    expect(said(choose(busy, 2, still))).toBe('h2h3');
+  });
+
+  test('the computer against itself plays whole games by the rules', () => {
+    let seed = 3;
+    const dice = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const faults = [];
+    const ends = { mate: 0, stalemate: 0, other: 0 };
+    let taken = 0;
+    let castled = 0;
+    let promoted = 0;
+    for (let game = 0; game < 12; game++) {
+      let st = start();
+      for (let ply = 0; ply < 200; ply++) {
+        const list = legal(st);
+        if (!list.length) {
+          ends[inCheck(st) ? 'mate' : 'stalemate']++;
+          break;
+        }
+        if (lowMaterial(st.b) || st.hm >= 100) {
+          ends.other++;
+          break;
+        }
+        // Easy against Easy, which is quick, with a Medium move now and then.
+        const move = choose(st, ply % 10 === 9 ? 1 : 0, { random: dice, now: () => 0 });
+        const next = make(st, move);
+        const fault = (what) => faults.push(`game ${game}, move ${ply} ${said(move)}: ${what}`);
+        if (!list.some((m) => said(m) === said(move))) fault('not a legal move');
+        const pieces = (s) => s.b.filter(Boolean).length;
+        if (pieces(next) !== pieces(st) - (move.cap ? 1 : 0)) fault('the wrong number of pieces left');
+        if (next.b.filter((p) => p === 'K').length !== 1 || next.b.filter((p) => p === 'k').length !== 1) fault('a king went missing');
+        if (attacked(next.b, next.b.indexOf(st.t === 'w' ? 'K' : 'k'), next.t)) fault('left its own king in check');
+        if ([...next.b.slice(0, 8), ...next.b.slice(56)].some((p) => p === 'P' || p === 'p')) fault('a pawn on an end row');
+        taken += move.cap ? 1 : 0;
+        castled += move.cs ? 1 : 0;
+        promoted += move.pr ? 1 : 0;
+        st = next;
+      }
+    }
+    expect(faults).toEqual([]);
+    expect(taken).toBeGreaterThan(150);
+    expect(castled + promoted).toBeGreaterThan(0);
+    expect(ends.mate + ends.stalemate + ends.other).toBeGreaterThan(3);
   });
 });

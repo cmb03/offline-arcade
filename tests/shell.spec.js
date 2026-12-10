@@ -344,6 +344,55 @@ test('Back from that card goes to the menu, never to what it covers, and Resume 
   expect(await entries(page)).toBe(0);
 });
 
+test('a game can ask the player to pick one of a few things, and waits for the answer', async ({ page, arcade, press }) => {
+  await holdTime(page);
+  await press(turns.tile);
+  await press(turns.start[1]);
+  await press(turns.pick);
+  await expect(page.locator(turns.choose.card)).toBeVisible();
+  await expect(page.locator(turns.choose.title)).toHaveText('Pick a side');
+  await expect(page.locator(turns.choose.text)).toHaveText('A line from the fixture.');
+  await expect(page.locator(turns.choose.items)).toHaveText(['Left', 'Right']);
+  await expect(page.locator(turns.choose.item(0))).toHaveAttribute('aria-label', 'Left');
+  await expect(page.locator(turns.choose.item(1))).toHaveAttribute('aria-label', 'Right');
+  await expect(page.locator(turns.choose.picture)).toHaveCount(1);
+
+  // Behind the card the game stands still.
+  const ticks = await turns.ticks(page);
+  await page.clock.runFor(2000);
+  await page.keyboard.press('1');
+  expect(await turns.ticks(page)).toBe(ticks);
+  expect(await turns.cells(page)).toBe('-----');
+  expect(await turns.picks(page)).toBe(0);
+
+  // A pick takes the card down and tells the game once which item it was.
+  await press(turns.choose.item(1));
+  await expect(page.locator(turns.choose.card)).toHaveCount(0);
+  expect([await turns.picks(page), await turns.picked(page)]).toEqual([1, '1']);
+  await page.clock.runFor(500);
+  expect(await turns.ticks(page)).toBe(ticks + 5);
+
+  // Cancel says so.
+  await press(turns.pick);
+  await press(turns.choose.cancel);
+  await expect(page.locator(turns.choose.card)).toHaveCount(0);
+  expect([await turns.picks(page), await turns.picked(page)]).toEqual([2, 'null']);
+  await press(turns.pick);
+  await press(turns.choose.item(0));
+  expect([await turns.picks(page), await turns.picked(page)]).toEqual([3, '0']);
+
+  // Back from the card goes to the menu, and Resume puts it back, still waiting.
+  await press(turns.pick);
+  await page.goBack();
+  await expect(page.locator(turns.menu)).toBeVisible();
+  await expect(page.locator(turns.choose.card)).toHaveCount(0);
+  await press(turns.resume);
+  await expect(page.locator(turns.choose.card)).toBeVisible();
+  expect(await turns.picks(page)).toBe(3);
+  await press(turns.choose.item(1));
+  expect([await turns.picks(page), await turns.picked(page)]).toEqual([4, '1']);
+});
+
 test('a card goes with the game that put it up: a game started again or opened again is not covered or held', async ({ page, arcade, press }) => {
   await holdTime(page);
   await press(turns.tile);
@@ -503,8 +552,10 @@ test('a demo is never covered by a card', async ({ page, arcade, press }) => {
   await expect(page.locator(turns.status)).toHaveText('Full');
   await expect(page.locator(turns.pass.card)).toHaveCount(0);
   await expect(page.locator(turns.result.card)).toHaveCount(0);
+  await expect(page.locator(turns.choose.card)).toHaveCount(0);
   expect(await turns.passed(page)).toBe(0);
   expect(await turns.rounds(page)).toBe(0);
+  expect(await turns.picks(page)).toBe(0);
 });
 
 test('a game can watch the size of one of its parts', async ({ page, arcade, press }) => {

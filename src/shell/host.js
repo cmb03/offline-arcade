@@ -14,6 +14,7 @@ const quiet = { audio: { tone() {} }, haptic() {}, fx: { confetti() {} } };
  * game says its state moved, `on.rules()` when it asks for the rules,
  * `on.end(result)` when it says it is over, `on.round(result, next)` when a
  * round is, `on.pass(who, ready)` when the phone must change hands,
+ * `on.choose(what, pick)` when the player must pick one of a few things,
  * `on.pause()` when it asks to be paused, and
  * `on.gone()` when a game stops by itself, which today means it crashed. `settings` is where things
  * are kept between visits: get, set, readSave and writeSave.
@@ -188,6 +189,8 @@ export function createHost(parent, kit, on, settings) {
       ui: {
         /** Covers the game while the phone changes hands. `who` is the seat about to play. ready() is called when they say so. */
         pass: safe((who, ready) => demo || on.pass(who, safe(ready))),
+        /** Asks the player to pick one of a few things: what a pawn becomes, say. pick(position), or pick(null) if they cancel. */
+        choose: safe((what, pick) => demo || on.choose(what, safe(pick))),
       },
       /** The state moved: keep a snapshot in case the game is closed without warning. */
       changed: safe(() => {

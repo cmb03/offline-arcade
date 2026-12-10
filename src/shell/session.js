@@ -7,7 +7,7 @@
 // The game's own code is in the host. This file decides what the host runs
 // and which of the shell's screens is on top.
 import { createHost } from './host.js';
-import { menuCard, passCard, pauseCard, resultCard, rulesCard, topBar } from './screens.js';
+import { chooseCard, menuCard, passCard, pauseCard, resultCard, rulesCard, topBar } from './screens.js';
 
 /**
  * `kit` is what the shell lends a game (sound, vibration, effects).
@@ -27,7 +27,7 @@ export function createSession(parent, kit, settings, show) {
   let rules = null;
   let result = null;
   let bar = null;
-  let ask = null; // draws a card the game has put up over itself: pass the phone, or a round's result
+  let ask = null; // draws a card the game has put up over itself: pass the phone, a round's result, or a choice
   let asked = null; // that card, while it is on screen
   let paused = null; // the Paused card, while it is up
 
@@ -104,6 +104,7 @@ export function createSession(parent, kit, settings, show) {
     // A round's card always waits for an answer, so it has no button to put it away.
     round: (what, next) => put(() => resultCard(app, { ...what, look: null }, (name) => (name === 'menu' ? toMenu() : answer(next)), 'Next round')),
     pass: (who, ready) => put(() => passCard(who, () => answer(ready))),
+    choose: (what, pick) => put(() => chooseCard(what, (position) => answer(() => pick(position)))),
     end: (what) => {
       over = true;
       result?.remove();

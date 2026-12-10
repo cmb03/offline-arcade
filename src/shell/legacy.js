@@ -12,7 +12,6 @@
 // The old menus tidy away anything else that is open, so toMenu is safe from
 // any screen.
 const OLD = {
-  chess: { menu: 'chmenu', resume: 'chResume', home: 'chHome', toMenu: 'chMenuBtn', close: { chrules: 'chRulesOk', chpromo: 'chPromoX', chover: 'choMenu' } },
 };
 
 const el = (id) => document.getElementById(id);
@@ -94,6 +93,7 @@ const OLD_KEYS = {
   'air-hockey.powers': 'pow',
   'checkers.level': 'ckl',
   'checkers.must': 'ckf',
+  'chess.level': 'chl',
 };
 const stored = (key) => OLD_KEYS[key] ?? key;
 // Options the released file stored as something other than the position of

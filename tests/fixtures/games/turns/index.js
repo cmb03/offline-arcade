@@ -26,7 +26,7 @@ export default {
     root.dataset.wild = opts.wild;
     root.dataset.humans = opts.humans;
     root.dataset.seats = opts.seats.map((seat) => `${seat.kind}:${seat.name}`).join(', ');
-    root.innerHTML = `<p class="status"></p><button class="how">Rules</button><button class="hand-over">Pass</button><button class="round-over">Round</button><div class="row">${cells.map((_, i) => `<button class="cell" data-i="${i}"></button>`).join('')}</div>`;
+    root.innerHTML = `<p class="status"></p><button class="how">Rules</button><button class="hand-over">Pass</button><button class="round-over">Round</button><button class="pick">Pick</button><div class="row">${cells.map((_, i) => `<button class="cell" data-i="${i}"></button>`).join('')}</div>`;
     const render = () => {
       root.querySelectorAll('.cell').forEach((button, i) => (button.dataset.v = cells[i]));
       root.querySelector('.status').textContent = cells.includes(0) ? 'Your turn' : 'Full';
@@ -79,6 +79,14 @@ export default {
     const round = () =>
       ctx.round({ title: 'Round over', color: '#1f6fff', text: 'A line from the fixture.', points: '+3 points', picture: '<svg width="10" height="10"></svg>'.repeat(2), score: 'Three to nil', look: 'Never shown' }, count('rounds'));
     ctx.on(root.querySelector('.hand-over'), 'click', pass);
+    // A third card: a choice. The game hears which item was picked, or null for Cancel. It is kept as JSON, so
+    // a position given as text would show in quotes.
+    const choose = () =>
+      ctx.ui.choose({ title: 'Pick a side', text: 'A line from the fixture.', items: [{ label: 'Left', picture: '<svg width="20" height="20"></svg>' }, { label: 'Right' }] }, (position) => {
+        root.dataset.picked = JSON.stringify(position);
+        root.dataset.picks = Number(root.dataset.picks ?? 0) + 1;
+      });
+    ctx.on(root.querySelector('.pick'), 'click', choose);
     // A game has one card at a time. This asks for two, and the second must take the place of the first.
     ctx.on(root.querySelector('.round-over'), 'click', () => {
       pass();
@@ -88,6 +96,7 @@ export default {
     if (opts.demo) {
       pass();
       round();
+      choose();
     }
     // The shell counts the seconds of play.
     if (!opts.demo) ctx.clock.start((seconds) => (root.dataset.clock = seconds));

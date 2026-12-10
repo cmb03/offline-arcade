@@ -1,5 +1,5 @@
 // The screens the shell draws around every game: the menu card, the top bar,
-// the rules, the result card, the Paused card and the card for passing the phone. A game describes them (options, tips, rules); it does not
+// the rules, the result card, the Paused card, the card for passing the phone and the chooser. A game describes them (options, tips, rules); it does not
 // build them. They use the shared look in src/core until the old core goes.
 
 const UNDO =
@@ -129,6 +129,25 @@ export function resultCard(app, { title, color, text, figure, points, picture, s
       <div class="stack"><button class="btn" data-act="start">${next}</button>${look ? `<button class="btn bw" data-act="look">${look}</button>` : ''}<button class="btn bw" data-act="menu">Menu</button></div>
     </div></div>`);
   wire(card, act);
+  return card;
+}
+
+/**
+ * A card that asks the player to pick one of a few things: what a pawn
+ * becomes, say. `title` and `text` say what for. Each item is { label,
+ * picture }, where `picture` is HTML drawn large above the label. With
+ * `cancel`, a button lets the player change their mind.
+ * pick(position) with the item's position, or pick(null) for Cancel.
+ */
+export function chooseCard({ title, text, items, cancel = true }, pick) {
+  const card = el(`
+    <div class="ov app-choose"><div class="card">
+      <h2>${title}</h2>
+      ${text == null ? '' : `<p class="sub">${text}</p>`}
+      <div class="app-items">${items.map(({ label, picture = '' }, i) => `<button data-act="item" data-i="${i}" aria-label="${label}">${picture}<small>${label}</small></button>`).join('')}</div>
+      ${cancel ? '<button class="btn bw wide" data-act="cancel">Cancel</button>' : ''}
+    </div></div>`);
+  wire(card, (name, button) => pick(name === 'item' ? Number(button.dataset.i) : null));
   return card;
 }
 

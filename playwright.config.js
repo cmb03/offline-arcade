@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const NO_BROWSER = /(build|engines)\.spec/;
+const NO_BROWSER = /(build|engines|rules)\.spec/;
 
 // Two input styles, because the arcade is touch first but must also work with a mouse.
 export default defineConfig({
