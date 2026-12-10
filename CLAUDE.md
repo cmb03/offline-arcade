@@ -18,7 +18,7 @@ Read `README.md` for the pitch, `docs/Offline Arcade Project Plan.docx` for phas
 ```
 src/             source, joined by the build. Read src/README.md before editing.
   index.html     page skeleton and the order of every piece
-  shell/         new code: home screen, entry point, and the bridge to the old games
+  shell/         new code: home screen, Back button, entry point, and the bridge to the old games
   core/          old shared code: styles, settings, sound, effects, window.ARC
   games/<id>/    meta.js, icon.svg (new); style.css, markup.html, engine.js, game.js (old)
   fonts/         Bungee and Rubik (.woff2) and their @font-face rules
@@ -32,7 +32,7 @@ offline-arcade.html   the released file the README links to. Changes only at a r
 
 The games are still **fragments of the original file, not modules**. Three games and the core share one script scope. `src/README.md` lists what is still tangled. Do not assume a game folder is self-contained until step 3 is done.
 
-The home screen is new code. It is drawn from each game's `meta.js` and opens the old games through one bridge file, `src/shell/legacy.js`. That is the only new file allowed to touch `window.ARC`.
+The home screen is new code. It is drawn from each game's `meta.js` and opens the old games through one bridge file, `src/shell/legacy.js`. That is the only new file allowed to touch `window.ARC` or name an old game's elements. `src/shell/router.js` makes the phone's Back button step back inside the arcade.
 
 ## Hard constraints
 
@@ -86,6 +86,7 @@ Everything runs in Chromium against a fresh build opened from `file://`, in two 
 | File | What it proves |
 | --- | --- |
 | `tests/smoke.spec.js` | Each game opens from home, plays one player (move, CPU reply, undo), resumes from its menu, plays two players, and returns home with no console errors. |
+| `tests/back.spec.js` | For every game, Back steps from play to the menu and then home, the on-screen buttons leave no stray history entries, and the game still works when the browser refuses history calls. Back closes the rules. A reload opens at home. Forward does not reopen a game. Back never shows a Dominoes hand. |
 | `tests/home.spec.js` | Each category chip and the 2-player filter show the right games, filters combine, an empty result offers a way back, a filter survives a visit to a game, and nothing draws behind the home screen. |
 | `tests/offline.spec.js` | Zero requests with the network off, fonts load from the file, and a static scan finds no URL or network API. |
 | `tests/rules.spec.js` | Chess move generation matches published perft counts on five positions. Every generated Sudoku has exactly one solution, judged by an independent solver. |

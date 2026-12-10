@@ -48,6 +48,8 @@ export default {
   resume: null,
   home: '#hBack',
   rules: null,
+  // Back pauses a match before it leaves it, so a stray swipe cannot end one.
+  backFromPlay: ['#paused', '#menu'],
 
   async toMenu(page, press) {
     await press('#pause');
