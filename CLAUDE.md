@@ -10,7 +10,7 @@ Read `README.md` for the pitch, `docs/Offline Arcade Project Plan.docx` for phas
 | --- | --- |
 | 1. Baseline tests against the original file | Done |
 | 2. Split into `src/` with a build that reproduces the file | Done |
-| 3. Shell and app contract; move all 7 games onto it | Not started. Needs CB's go-ahead. The draft is `docs/contract.md`. |
+| 3. Shell and app contract; move all 7 games onto it | In progress, as a stack of small PRs. CB approved the plan on 6 December 2026. The draft contract is `docs/contract.md`. |
 | 4. Saving, 5. Kits, 6. Factory tooling, 7. Games by wave | Not started |
 
 ## Layout
@@ -18,10 +18,10 @@ Read `README.md` for the pitch, `docs/Offline Arcade Project Plan.docx` for phas
 ```
 src/             source, joined by the build. Read src/README.md before editing.
   index.html     page skeleton and the order of every piece
-  core/          shared styles, home screen, settings, sound, window.ARC
+  core/          shared styles, home screen, settings, sound, effects, window.ARC
   games/<id>/    tile.html, style.css, markup.html, engine.js, game.js
   fonts/         Bungee and Rubik (.woff2) and their @font-face rules
-build/           build.mjs, size-report.mjs, release.mjs (Node only, no dependencies)
+build/           build.mjs, size-report.mjs, release.mjs, pin.mjs (Node only, no dependencies)
 tests/           Playwright specs, one driver per game, shared helpers
 tools/           phone-probe.html for real-device checks
 dist/            build output. Git-ignored.
@@ -51,6 +51,7 @@ npm run build      # join src/ into dist/offline-arcade.html
 npm test           # build, then run every check against the fresh build
 npm run size       # print where the bytes go (add -- --write to save docs/size-report.md)
 npm run release    # copy the build to offline-arcade.html and refresh the size report
+npm run pin        # list legacy fragments that differ from the pinned list (add -- --write to re-pin)
 npx playwright test tests/smoke.spec.js --project=phone   # one spec, one input style
 ARCADE_FILE=path/to/other.html npx playwright test         # test some other file
 ```
@@ -58,6 +59,8 @@ ARCADE_FILE=path/to/other.html npx playwright test         # test some other fil
 In a Claude cloud session Chromium is already installed. Elsewhere run `npx playwright install chromium` once.
 
 ## Build
+
+Until step 3 is finished, the files in `src/` are pinned by hash in `tests/legacy-fragments.json`. If you change one on purpose, run `npm run pin -- --write` and commit the list with the change. When a game moves onto the contract, its entries leave the list.
 
 `build/build.mjs` expands two markers, starting from `src/index.html`: `{{> path}}` inserts a text file without its final newline, and `{{base64 path}}` inserts a binary file as base64. It transforms nothing else, so the same source always gives the same bytes. Every file in `src/` must end with a newline and be included exactly once.
 
@@ -73,7 +76,7 @@ Everything runs in Chromium against a fresh build opened from `file://`, in two 
 | `tests/offline.spec.js` | Zero requests with the network off, fonts load from the file, and a static scan finds no URL or network API. |
 | `tests/rules.spec.js` | Chess move generation matches published perft counts on five positions. Every generated Sudoku has exactly one solution, judged by an independent solver. |
 | `tests/persist.spec.js` | Settings and a Sudoku in progress survive a reload. The arcade still runs when storage throws. |
-| `tests/build.spec.js` | The build equals the original file apart from one renamed game, is repeatable, and every file in `src/` is used exactly once. |
+| `tests/build.spec.js` | Legacy fragments match their pinned hashes, the build is repeatable, no trademarked game name is in it, and every file in `src/` is used exactly once. |
 
 Conventions:
 
