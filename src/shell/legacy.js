@@ -7,12 +7,11 @@
 //   menu    the id of its menu screen
 //   resume  the button on that menu that goes back into a game in progress, if it has one
 //   home    the button on that menu that returns to the home screen
-//   toMenu  the button that leaves play. For Air Hockey that is Pause.
+//   toMenu  the button that leaves play
 //   close   overlays that Back should answer, with the button it presses on each
 // The old menus tidy away anything else that is open, so toMenu is safe from
 // any screen.
 const OLD = {
-  'air-hockey': { menu: 'menu', home: 'hBack', toMenu: 'pause', close: { paused: 'quit', over: 'tomenu' } },
   checkers: { menu: 'ckmenu', resume: 'ckResume', home: 'ckHome', toMenu: 'ckMenuBtn', close: { ckrules: 'ckRulesOk', ckover: 'ckoMenu' } },
   chess: { menu: 'chmenu', resume: 'chResume', home: 'chHome', toMenu: 'chMenuBtn', close: { chrules: 'chRulesOk', chpromo: 'chPromoX', chover: 'choMenu' } },
 };
@@ -57,7 +56,7 @@ export function backLegacy() {
 
 /**
  * Tells the old code that a new game has the screen, or that it has left.
- * While one does, the old loop idles and old screens stay hidden.
+ * While one does, the old screens stay hidden.
  */
 export function shellHasScreen(yes) {
   shellOn = yes;
@@ -91,11 +90,30 @@ const OLD_KEYS = {
   'sudoku:best': 'sdBest',
   'dominoes.level': 'dl',
   'dominoes.target': 'dt',
+  'air-hockey.level': 'diff',
+  'air-hockey.target': 'target',
+  'air-hockey.powers': 'pow',
 };
 const stored = (key) => OLD_KEYS[key] ?? key;
 // Options the released file stored as something other than the position of
 // the choice: a switch kept the other way up, and a score kept as the number.
-const OLD_VALUES = { 'sudoku.mistakes': [1, 0], 'dominoes.target': [50, 100, 150] };
+const OLD_VALUES = { 'sudoku.mistakes': [1, 0], 'dominoes.target': [50, 100, 150], 'air-hockey.target': [5, 7, 11], 'air-hockey.powers': [1, 0] };
+
+// What the released file keeps in a record of its own, beside the settings:
+// the wins and losses against the computer at Air Hockey, as { w, l }.
+const OLD_RECORDS = { 'air-hockey:record': 'tth-rec' };
+const records = {};
+const record = (name) => {
+  if (!(name in records)) {
+    try {
+      records[name] = JSON.parse(localStorage.getItem(name));
+    } catch {
+      // The phone may refuse storage. The record then lasts as long as the page.
+      records[name] = null;
+    }
+  }
+  return records[name];
+};
 
 // A game in progress that the released file kept over a reload: only
 // Sudoku's. It stays where that file put it and in that file's shape, so a
@@ -114,6 +132,7 @@ const OLD_SAVES = {
 /** Settings still live in the old core's settings object, so there is one owner and one saved record. */
 export const legacySettings = {
   get(key, fallback) {
+    if (OLD_RECORDS[key]) return record(OLD_RECORDS[key]) ?? fallback;
     const value = window.ARC.S[stored(key)];
     if (value == null) return fallback;
     const old = OLD_VALUES[key];
@@ -122,6 +141,15 @@ export const legacySettings = {
     return position < 0 ? fallback : position;
   },
   set(key, value) {
+    if (OLD_RECORDS[key]) {
+      records[OLD_RECORDS[key]] = value;
+      try {
+        localStorage.setItem(OLD_RECORDS[key], JSON.stringify(value));
+      } catch {
+        // Kept for this visit only.
+      }
+      return;
+    }
     window.ARC.S[stored(key)] = OLD_VALUES[key]?.[value] ?? value;
     window.ARC.save();
   },

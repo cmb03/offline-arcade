@@ -5,7 +5,7 @@
 - **The lifecycle** (`meta.js`, `mount(ctx)`, the handle a game returns, and `ctx`) settles at the end of step 3, when all 7 games run on it.
 - **The engine API** (`engine.js`) settles at the end of step 5, with the `match` and `think` kits, before any new game is built.
 
-Until then, expect it to change. Each part below says whether it is built. Four real games run on the lifecycle so far: Four in a Row, Tic Tac Toe, Sudoku and Dominoes. Three fixture games in `tests/fixtures/games` do too, and the tests run them inside the real shell, through the shell's own menu, top bar, rules and cards.
+Until then, expect it to change. Each part below says whether it is built. Five real games run on the lifecycle so far: Four in a Row, Tic Tac Toe, Sudoku, Dominoes and Air Hockey. Four fixture games in `tests/fixtures/games` do too, and the tests run them inside the real shell, through the shell's own menu, top bar, rules and cards.
 
 The arcade is a small operating system. The **shell** owns everything shared. Each **game** is an app that plugs into the shell through this contract and knows nothing about the other games. **Kits** are optional libraries that carry what games have in common.
 
@@ -55,6 +55,7 @@ import css from './style.css';
 export default {
   css,                       // the game's stylesheet, added on mount and removed on unmount
   tagline: 'Drop four in a row to win.',   // under the name on the menu card; the blurb if left out
+  layout: 'full',            // the whole screen and no top bar; framed, with the top bar, if left out
   sides: [                   // what each seat is called when it is not "You" or "CPU"
     { name: 'Blue', color: '#1f6fff' }, { name: 'Red', color: '#ff2d55' }
   ],
@@ -63,18 +64,18 @@ export default {
     { key: 'level',  label: 'CPU level', values: ['Easy', 'Medium', 'Hard'], def: 1, wide: true },
     { key: 'vanish', label: 'Vanish',    values: ['Off', 'On'],              def: 0, rule: true }
   ],
+  key: [{ color: '#ffd23f', name: 'Giant paddle' }],          // a key to the game's pieces, drawn under the Sound switch
   tips: ['Tapped the wrong square? Hit Undo at the top.'],   // lines under the options
                              // a tip may be a function: (read) => `Best: ${read('best', 0)}`
   rules: ['<b>Deal.</b> ...'], // the shell draws the rules overlay from this
   rulesTip: 'Tap a piece to see where it can go.',           // a closing line under the rules
   mount(ctx) {               // may return a Promise
-    return { save, undo, canUndo, pause, resume, unmount }
+    return { save, undo, canUndo, pause, resume, status, unmount }
   }
 }
 ```
 
 ```js
-  layout: 'framed',          // 'framed' = shell top bar; 'full' = full-bleed canvas
   saveVersion: 1,
   migrate(old) {},           // optional: upgrade a save from an earlier saveVersion
   score: { label: 'Time', better: 'low' },   // optional: lets the shell rank results
@@ -86,12 +87,17 @@ export default {
 
 **The top bar** has Menu, the name, and one more button: Undo if the game returns `undo`, otherwise Rules if it has rules. A game with both puts its own Rules button where it likes and calls `ctx.rules()` from it. Four in a Row's sits between the two scores.
 
+**A game with `layout: 'full'`** gets the whole screen: no top bar and no frame. Air Hockey does. It has no Menu button, so it draws a Pause button of its own and calls `ctx.pause()` from it.
+
+**Pausing** is the shell's. `ctx.pause()` holds the game and puts up the Paused card: Resume, Restart and Menu, under a line the game gives in `status()` (the score, say). A game whose `meta.kind` is `'realtime'` is also paused by Esc or P, and when the page is hidden. It stays paused when the player comes back, until they press Resume. A turn-based game is paused by neither: it carries on where it was. Menu on the card keeps the game, and Resume on the menu goes straight back into play.
+
 **The start notes** are the shell's. Every new game starts on the same two notes; a game does not play them.
 
 - An option marked `rule: true` changes the rules. It is fixed when a game starts and stored with the save. Other options (CPU level, showing mistakes) may change mid-game. A game never watches for that: when one changes behind the menu, the shell starts the game again from its own `save()` with the new options. When a rule changes and no game is in progress, the shell starts the demo again, so the demo always shows the rules on the card.
 - `undo()` takes back one step. `canUndo()` says whether there is one; the shell asks after every `changed()`.
 - Option values are stored as their position in `values`. New values are added at the end, never inserted, so old saves and challenge codes keep their meaning.
 - Every method on the returned handle is optional.
+- `pause()` and `resume()` are called when the shell holds the game (behind the menu, the rules or a card, or while the page is hidden) and when it lets it go. Timers and frames stop by themselves. The calls are for anything else: Air Hockey hides its Pause button in one and shows it in the other.
 - `save()` is synchronous, returns plain JSON, and must be valid at any instant. In practice: change the state first, animate second.
 - The shell can tear a game down without the game's help. One game crashing must not take the arcade with it. An error thrown from `mount` or from any callback given to `ctx` closes that game and returns to the home screen.
 - A game builds its screen inside `ctx.root`, usually with `root.innerHTML`. It may use `document` to create elements and for nothing else.
@@ -130,7 +136,7 @@ Why the engine is shaped this way:
 - **A node budget, not a time limit.** Today's searches stop on the clock, so a faster phone plays a different move. Counting positions makes a game reproducible. The shell turns "about half a second" into a budget for the device.
 - **Self-contained function.** The main thread calls it to get the rules. The Worker that runs `think` off the main thread is built from the function's own text. The engine's bytes exist once in the file, the source is ordinary JavaScript, and Node can test it with no browser.
 
-Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop on `ctx.time.frame`.
+A real-time game (Air Hockey, Snake) has no turn-based engine. It runs its own loop on `ctx.time.frame`. Air Hockey still keeps its table in an import-free `engine.js`: the puck, the paddles, the power-ups, the computer player and the score, moved on by `step(dt)`. Node can then test it with no browser, and `index.js` is left with drawing and fingers. What a real-time engine should look like is settled with the `realtime` kit, at the start of wave 3.
 
 ### 4. `ctx`: what the shell gives a game
 
@@ -145,17 +151,18 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 | `saved` | The payload from an earlier `save()`, or null. Kept in memory for every game. Sudoku's is also kept on the phone, as it always was. Step 4 makes every game's save last. |
 | `signal` | An AbortSignal that fires on unmount. |
 | `on(target, type, fn, options)` | `addEventListener` that is removed on unmount. A game never calls `addEventListener` itself. |
-| `time.after(ms, fn)`, `time.every(ms, fn)`, `time.frame(fn)` | Timers and the frame loop. `frame` gets the seconds since the last frame. They stop while the game is paused or the page is hidden, carry on from where they were, and are cleared on unmount. Each returns a function that cancels it. |
+| `time.after(ms, fn)`, `time.every(ms, fn)`, `time.frame(fn)` | Timers and the frame loop. `frame` gets the seconds since the last frame: never less than nothing, and never more than a twentieth of a second. They stop while the game is paused or the page is hidden, carry on from where they were, and are cleared on unmount. Each returns a function that cancels it. |
 | `onResize(fn, target)` | Called with `{ width, height }` at once, and when the game's area changes size or the phone rotates. With `target`, an element inside the game, it reports that element's size: a board that takes the room the rest leaves, say. |
 | `onKey(fn)` | Called with each `keydown` while the game is running. Not called while it is paused. |
 | `audio.tone(...)` | Web Audio. For now this is the old core's `tone`, so the Sound switch still works. A phone may put sound to sleep while the page is in the background. The shell wakes it on every tap and key inside a game, so a game never has to. |
 | `haptic(pattern)` | Vibration, where the phone allows it. |
 | `fx.confetti()` | Respects reduced motion. |
 | `rules()` | Opens the rules, for a game that places its own Rules button. The game is held while they are open. |
+| `pause()` | Holds the game and shows the Paused card, for a game that draws its own Pause button. A demo is not paused. |
 | `changed()` | "The state moved." The shell takes a snapshot through `save()`. |
 | `clock.start(fn)`, `clock.stop()`, `clock.seconds` | The seconds of play so far. `start` calls `fn(seconds)` at once and at each new second. The shell counts only while the game runs: not behind the menu or the rules, and not while the page is hidden. The time is kept with the save and handed back when the game returns. `stop` is for a game that has ended. |
 | `store.get(key, fallback)`, `store.set(key, value)` | A few values the game keeps between visits, such as a best time. Plain JSON. A demo stores nothing. |
-| `end(result)` | "The game is over." The shell shows the result card, with a button for a new game and one for the menu. Only `title` is needed. The rest are drawn when given: `color` for the title, `text` (a line under it), `points` (a bold line: what was scored), `picture` (small drawings in a row, as SVG text with their own width and height), `score` (a quiet line: the running score) and `note` (a closing line in green). A demo ends nothing. |
+| `end(result)` | "The game is over." The shell shows the result card, with a button for a new game and one for the menu. Only `title` is needed. The rest are drawn when given: `color` for the title, `text` (a line under it), `figure` (a line in large type: the final score), `points` (a bold line: what was scored), `picture` (small drawings in a row, as SVG text with their own width and height), `score` (a quiet line: the running score) and `note` (a closing line in green). A demo ends nothing. |
 | `round(result, next)` | "A round is over and the game is not." The same card, with "Next round" as its first button. `next()` is called when the player presses it. The game is held while the card is up. Menu leaves the card waiting: Resume shows it again. A demo gets no card and no call. |
 | `ui.pass(who, ready)` | Covers the game while the phone changes hands. `who` is the seat about to play, as `{ name, color }`. `ready()` is called when that player presses "I'm ready". The game is held while the card is up: its timers stand still and no key reaches it. Back from the card goes to the menu and Resume puts the card back, so stepping back never shows what the card covers. A game has one card at a time: a new one takes the place of the last. A demo gets no card and no call. |
 
@@ -165,7 +172,6 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 | --- | --- | --- |
 | `opts` in full | `{ seats: [{ ..., level }], first, seed, fixed, session, ...option values }`. A level for each seat, who moves first, and the seed. | Step 5, with the `match` kit |
 | `onBack(fn)` | Lets a game close its own dialog when the player presses Back. Return true if it handled it. | The first game with its own dialog |
-| `requestMenu()` | For a full-bleed game's own pause button. | Air Hockey |
 | `audio.cue(name)` | Named cues (`start`, `win`, `lose`) that are the same in every game. | Step 5 |
 | `ui.choose(items)` | A shared picker: promotion piece, which end of the domino line. | Chess |
 | `end({ won, placing, score, assisted })` | `end()` in full. The shell records the result as well as showing it, and decides what happens next. | The arcade-wide features design |
@@ -251,7 +257,7 @@ The shell gains, at the same time: named sound cues, haptics, confetti, the pass
 | Chess | Largest engine. Promotion uses `ui.choose`. Drop the `window.__chess*` hooks; perft imports the engine directly. Fix the captured-pieces tray after a promotion. |
 | Dominoes | **Moved.** First game with hidden hands and first played in rounds. The pass card and the round card are the shell's (`ctx.ui.pass`, `ctx.round`), and "waiting for the hand-off" is in its save. The rewritten engine was checked against the old one on 400 rounds with the same dice. Still to come in step 5: `view`, so the computer is handed only its own tiles, a seed, and the shell's running tally. |
 | Sudoku | **Moved.** First game for one. The clock, the result card and the best times go through the shell. Its interval and page-wide listeners are gone. The rewritten engine was checked against the old one on 1,200 puzzles. Still to come: a seed in step 5, and in step 4 the save moves out of the old settings object. |
-| Air Hockey | First `realtime`, `full` layout game, and the most tangled: its canvas is the page background today. Last to move. |
+| Air Hockey | **Moved.** First real-time game and first with the whole screen. Its canvas was the page's background; now it is inside the game and goes when the game is left. The Paused card is the shell's (`ctx.pause`, `status()`), and so are the key to the power-ups on the menu and the large score on the result card. The rewritten table was checked against the old one on 240 matches with the same dice and the same frame times, and the drawing on 84 matches, call for call. Leaving a match for the home screen still ends it. Whether a match should be kept is a question for step 4. Still to come: the `realtime` kit at the start of wave 3, and a seed. |
 
 ## Open questions for CB
 

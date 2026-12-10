@@ -1,5 +1,5 @@
 // The screens the shell draws around every game: the menu card, the top bar,
-// the rules, the result card and the card for passing the phone. A game describes them (options, tips, rules); it does not
+// the rules, the result card, the Paused card and the card for passing the phone. A game describes them (options, tips, rules); it does not
 // build them. They use the shared look in src/core until the old core goes.
 
 const UNDO =
@@ -31,6 +31,7 @@ const row = (key, label, choices, picked, wide) => `
  * act(name, detail): 'home', 'resume', 'rules', 'start' with the number of
  * people, 'option' with [key, position]. A tip may be a function of
  * `read(key, fallback)`, which reads what the game has stored: a best time, say.
+ * A game with coloured things to explain lists them in `key`, as { color, name }.
  */
 export function menuCard({ meta, app, values, sound, live, read }, act) {
   const noun = app.noun ?? 'game';
@@ -46,6 +47,7 @@ export function menuCard({ meta, app, values, sound, live, read }, act) {
       ${start}
       ${(app.options ?? []).map((option) => row(option.key, option.label, option.values, values[option.key], option.wide)).join('')}
       ${row('sound', 'Sound', ['On', 'Off'], sound)}
+      ${app.key ? `<div class="app-key">${app.key.map(({ color, name }) => `<div><i style="background:${color}"></i>${name}</div>`).join('')}</div>` : ''}
       ${(app.tips ?? []).map((tip) => `<p class="tip">${typeof tip === 'function' ? tip(read) : tip}</p>`).join('')}
       ${app.rules ? '<button class="btn bw wide" data-act="rules">How to play</button>' : ''}
     </div></div>`);
@@ -104,6 +106,7 @@ export function rulesCard(app, act) {
  * game gave ctx.end() or ctx.round(). Only the title is needed:
  *   title, color  the heading, and a colour for it
  *   text          a line under it
+ *   figure        the number that matters, in large type: a final score
  *   points        a line in bold: what was scored
  *   picture       small drawings in a row, as SVG text
  *   score         a quiet line: the running score
@@ -111,16 +114,31 @@ export function rulesCard(app, act) {
  * act(name): 'start' for the first button, or 'menu'. `next` is what the
  * first button says, in place of "New game".
  */
-export function resultCard(app, { title, color, text = '', points, picture, score, note }, act, next = `New ${app.noun ?? 'game'}`) {
+export function resultCard(app, { title, color, text, figure, points, picture, score, note }, act, next = `New ${app.noun ?? 'game'}`) {
   const card = el(`
     <div class="ov app-result"><div class="card">
       <h2${color ? ` style="color:${color}"` : ''}>${title}</h2>
-      <p class="sub">${text}</p>
+      ${text == null ? '' : `<p class="sub">${text}</p>`}
+      ${figure == null ? '' : `<p class="app-figure">${figure}</p>`}
       ${points == null ? '' : `<p class="app-points">${points}</p>`}
       ${picture == null ? '' : `<div class="app-picture">${picture}</div>`}
       ${score == null ? '' : `<p class="sub">${score}</p>`}
       ${note == null ? '' : `<p class="app-note">${note}</p>`}
       <div class="stack"><button class="btn" data-act="start">${next}</button><button class="btn bw" data-act="menu">Menu</button></div>
+    </div></div>`);
+  wire(card, act);
+  return card;
+}
+
+/**
+ * The card over a game that has been paused. `line` says how the game
+ * stands: the score, say. act(name): 'resume', 'start' for Restart, or 'menu'.
+ */
+export function pauseCard(line, act) {
+  const card = el(`
+    <div class="ov app-pause"><div class="card">
+      <h2>Paused</h2><p class="sub">${line}</p>
+      <div class="stack"><button class="btn b1" data-act="resume">Resume</button><button class="btn bw" data-act="start">Restart</button><button class="btn bw" data-act="menu">Menu</button></div>
     </div></div>`);
   wire(card, act);
   return card;

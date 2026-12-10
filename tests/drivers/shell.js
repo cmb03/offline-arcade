@@ -1,6 +1,6 @@
 // How to operate the screens the shell draws around a game built on the app
-// contract: the menu card, the top bar, the rules, the result card and the
-// card for passing the phone. Every such game has the same ones, so a game's
+// contract: the menu card, the top bar, the rules, the result card, the Paused
+// card and the card for passing the phone. Every such game has the same ones, so a game's
 // driver spreads this in.
 export default {
   menu: '.app-menu',
@@ -19,6 +19,14 @@ export default {
     note: '.app-result .app-note',
     again: '.app-result [data-act="start"]',
     menu: '.app-result [data-act="menu"]',
+  },
+  /** The card over a game that has been paused. */
+  paused: {
+    card: '.app-pause',
+    line: '.app-pause .sub',
+    resume: '.app-pause [data-act="resume"]',
+    restart: '.app-pause [data-act="start"]',
+    menu: '.app-pause [data-act="menu"]',
   },
   /** The card that covers a game while the phone changes hands. */
   pass: { card: '.app-pass', title: '.app-pass h2', text: '.app-pass .sub', ready: '.app-pass [data-act="ok"]' },

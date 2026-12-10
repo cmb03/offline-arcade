@@ -9,6 +9,7 @@ import { LINES, choose, drop, lineAt, undrop } from '../src/games/four-in-a-row/
 import * as ticTacToe from '../src/games/tic-tac-toe/engine.js';
 import * as sudoku from '../src/games/sudoku/engine.js';
 import * as dominoes from '../src/games/dominoes/engine.js';
+import * as hockey from '../src/games/air-hockey/engine.js';
 import { diceFor } from './support/dominoes-deck.js';
 import { solve as judge, isConsistent } from './support/sudoku-solver.js';
 
@@ -467,5 +468,479 @@ test.describe('Dominoes', () => {
     }
     // Some rounds end blocked.
     expect(blocked).toBeGreaterThan(0);
+  });
+});
+
+test.describe('Air Hockey', () => {
+  const H = 1200;
+  const BLUE = '#1f6fff';
+  const RED = '#ff2d55';
+  // Every number the table asks for is the same one, so a match can be set up
+  // exactly. Just under a half serves the first puck to player 1, on the
+  // centre line. A half serves it to player 2.
+  let dice = 0.4999;
+  let realRandom;
+  test.beforeEach(() => {
+    realRandom = Math.random;
+    dice = 0.4999;
+    Math.random = () => dice;
+  });
+  test.afterEach(() => {
+    Math.random = realRandom;
+  });
+
+  /** A match. Two people and no power-ups unless the test says otherwise. Sounds and the end of the match are written down. */
+  const match = (options = {}) => {
+    const heard = [];
+    const ended = [];
+    const table = hockey.createTable({ height: H, solo: false, powers: false, tone: (pitch) => heard.push(pitch), over: (winner) => ended.push(winner), ...options });
+    return Object.assign(table, { heard, ended });
+  };
+  /** Moves the table on, a sixtieth of a second at a time. */
+  const run = (table, seconds) => {
+    for (let i = 0; i < Math.round(seconds * 60); i++) table.step(1 / 60);
+  };
+  /** Puts the puck somewhere, moving or not. */
+  const place = (table, puck) => Object.assign(table.pucks[0], { vx: 0, vy: 0, last: 0, ...puck });
+  /** Sends a paddle to a corner of its half, out of the way. */
+  const aside = (table) => {
+    table.aim(1, 0, H);
+    table.aim(2, 0, 0);
+    run(table, 0.5);
+  };
+  /** Fires the puck into the far goal (player 1 scores) or the near one (player 2 scores). */
+  const shoot = (table, scorer) => {
+    place(table, { x: 300, y: scorer === 1 ? 100 : H - 100, vy: scorer === 1 ? -1500 : 1500 });
+    run(table, 0.3);
+  };
+  /** Drops a power-up on the table and rolls a puck over it that `by` hit last. */
+  const grab = (table, type, by) => {
+    table.pows.push({ x: 300, y: 600, type, t: 0 });
+    place(table, { x: 300, y: 600, last: by });
+    table.step(1 / 60);
+  };
+
+  test('the engine imports nothing', () => {
+    expect(fs.readFileSync(path.join(games, 'air-hockey', 'engine.js'), 'utf8')).not.toMatch(/^\s*import\b|\bimport\s*\(/m);
+  });
+
+  test('a table is as long as the screen lets it be, whichever way the screen is turned', () => {
+    expect(hockey.tableLength(390, 844)).toBe(1200); // a tall phone: twice as long as it is wide, and no longer
+    expect(hockey.tableLength(844, 390)).toBe(1200);
+    expect(hockey.tableLength(768, 1024)).toBeCloseTo((1024 / 768) * 644 - 44, 9);
+    expect(hockey.tableLength(600, 600)).toBe(780); // a square screen: never shorter than this
+  });
+
+  test('the puck is served to one half, at rest, and waits there', () => {
+    const near = match();
+    expect(near.pucks).toHaveLength(1);
+    expect(near.pucks[0].x).toBeCloseTo(300, 1);
+    expect(near.pucks[0].y).toBeCloseTo(0.66 * H, 9);
+    run(near, 3);
+    expect(near.pucks[0].y).toBeCloseTo(0.66 * H, 9);
+    expect(near.score).toEqual({ 1: 0, 2: 0 });
+
+    dice = 0.5;
+    expect(match().pucks[0].y).toBeCloseTo(0.34 * H, 9);
+  });
+
+  test('a paddle goes where its player points, but never leaves its half or the table', () => {
+    const table = match();
+    table.aim(1, 200, 900);
+    table.aim(2, 450, 250);
+    run(table, 0.5);
+    expect([table.pads[1].x, table.pads[1].y]).toEqual([200, 900]);
+    expect([table.pads[2].x, table.pads[2].y]).toEqual([450, 250]);
+
+    // Each player is sent deep into the other's half, then off the table.
+    table.aim(1, 300, 100);
+    table.aim(2, 300, 1100);
+    run(table, 0.5);
+    expect(table.pads[1].y).toBe(H / 2 + 6);
+    expect(table.pads[2].y).toBe(H / 2 - 6);
+    table.aim(1, -500, 5000);
+    table.aim(2, 5000, -500);
+    run(table, 0.5);
+    expect(table.pads[1].x).toBeCloseTo(40, 9);
+    expect(table.pads[1].y).toBeCloseTo(H - 40, 9);
+    expect(table.pads[2].x).toBeCloseTo(560, 9);
+    expect(table.pads[2].y).toBeCloseTo(40, 9);
+  });
+
+  test('a paddle knocks the puck away, the puck remembers who hit it, and it never goes faster than the table allows', () => {
+    const table = match();
+    table.aim(1, 300, 650); // straight up through the puck
+    run(table, 0.1);
+    const [puck] = table.pucks;
+    expect(puck.last).toBe(1);
+    expect(puck.vy).toBeLessThan(-1500);
+    expect(Math.hypot(puck.vx, puck.vy)).toBeLessThanOrEqual(2300);
+    expect(table.heard.length).toBeGreaterThan(0);
+  });
+
+  test('a puck through a goal mouth scores for the other player, who is told, and the one who let it in gets the next puck', () => {
+    const table = match();
+    aside(table);
+    shoot(table, 1);
+    expect(table.score).toEqual({ 1: 1, 2: 0 });
+    expect(table.pucks).toHaveLength(0);
+    expect(table.heard.slice(-4)).toEqual([523, 659, 784, 1046]);
+    expect(table.banners.at(-1)).toMatchObject({ text: 'GOAL!', sub: 'Blue scores', col: BLUE });
+    // The next puck comes a little over a second after the goal, to player 2.
+    run(table, 0.8);
+    expect(table.pucks).toHaveLength(0);
+    run(table, 0.3);
+    expect(table.pucks).toHaveLength(1);
+    expect(table.pucks[0].y).toBeCloseTo(0.34 * H, 9);
+
+    shoot(table, 2);
+    expect(table.score).toEqual({ 1: 1, 2: 1 });
+    expect(table.banners.at(-1)).toMatchObject({ text: 'GOAL!', sub: 'Red scores', col: RED });
+    run(table, 1.3);
+    expect(table.pucks[0].y).toBeCloseTo(0.66 * H, 9);
+  });
+
+  test('one person is told about a goal in their own words', () => {
+    const table = match({ solo: true, level: 0, names: { 1: 'You', 2: 'CPU' } });
+    table.aim(1, 0, H);
+    run(table, 0.5);
+    shoot(table, 2);
+    expect(table.banners.at(-1)).toMatchObject({ text: 'GOAL!', sub: 'CPU scores' });
+    run(table, 1.3);
+    // The computer's paddle is frozen out of the way for this one.
+    table.pads[2].x = 40;
+    table.pads[2].frozen = 4;
+    shoot(table, 1);
+    expect(table.score).toEqual({ 1: 1, 2: 1 });
+    expect(table.banners.at(-1)).toMatchObject({ text: 'GOAL!', sub: 'Nice shot' });
+  });
+
+  test('a puck that misses the mouth comes back off the end, and off the sides', () => {
+    const table = match();
+    aside(table);
+    place(table, { x: 500, y: 100, vy: -1500 });
+    run(table, 0.2);
+    expect(table.pucks[0].vy).toBeGreaterThan(0);
+    place(table, { x: 500, y: H - 100, vy: 1500 });
+    run(table, 0.2);
+    expect(table.pucks[0].vy).toBeLessThan(0);
+    place(table, { x: 100, y: 600, vx: -1500 });
+    run(table, 0.2);
+    expect(table.pucks[0].vx).toBeGreaterThan(0);
+    place(table, { x: 500, y: 600, vx: 1500 });
+    run(table, 0.2);
+    expect(table.pucks[0].vx).toBeLessThan(0);
+    expect(table.score).toEqual({ 1: 0, 2: 0 });
+
+    // The mouth is 210 wide, in the middle of a table 600 wide. A puck's centre must be inside it.
+    place(table, { x: 410, y: 100, vy: -1500 });
+    run(table, 0.2);
+    expect(table.score).toEqual({ 1: 0, 2: 0 });
+    place(table, { x: 380, y: 100, vy: -1500 });
+    run(table, 0.2);
+    expect(table.score).toEqual({ 1: 1, 2: 0 });
+  });
+
+  test('the felt slows a puck, a wall or a paddle takes a little of its speed, and two pucks swap theirs', () => {
+    // The table moves in 480 small steps a second. Each takes this much off a puck's speed.
+    const felt = 1 - 0.28 / 480;
+
+    const table = match();
+    aside(table);
+    place(table, { x: 100, y: 600, vx: 600 });
+    run(table, 0.5);
+    expect(table.pucks[0].vx).toBeCloseTo(600 * felt ** 240, 6);
+    expect(table.pucks[0].vy).toBe(0);
+
+    // A wall is reached in the first small step of eight, and gives back 92% of the speed.
+    place(table, { x: 22.5, y: 600, vx: -600 });
+    table.step(1 / 60);
+    expect(table.pucks[0].vx).toBeCloseTo(600 * 0.92 * felt ** 8, 6);
+    place(table, { x: 577.5, y: 600, vx: 600 });
+    table.step(1 / 60);
+    expect(table.pucks[0].vx).toBeCloseTo(-600 * 0.92 * felt ** 8, 6);
+    place(table, { x: 500, y: 22.5, vy: -600 });
+    table.step(1 / 60);
+    expect(table.pucks[0].vy).toBeCloseTo(600 * 0.92 * felt ** 8, 6);
+    place(table, { x: 500, y: H - 22.5, vy: 600 });
+    table.step(1 / 60);
+    expect(table.pucks[0].vy).toBeCloseTo(-600 * 0.92 * felt ** 8, 6);
+
+    // A paddle that is standing still gives back 90%.
+    const still = match();
+    place(still, { x: 300, y: 0.84 * H - 62.5, vy: 600 });
+    still.step(1 / 60);
+    expect(still.pucks[0].vy).toBeCloseTo(-600 * 0.9 * felt ** 8, 6);
+    expect(still.pucks[0].last).toBe(1);
+
+    // A puck that runs into one lying still stops, and the other goes on with its speed.
+    const two = match();
+    aside(two);
+    place(two, { x: 300, y: 600 });
+    two.pucks.push({ ...two.pucks[0], trail: [], y: 644.5, vy: -480 });
+    two.step(1 / 60);
+    expect(two.pucks[0].vy).toBeCloseTo(-480 * felt ** 8, 6);
+    expect(two.pucks[1].vy).toBeCloseTo(0, 6);
+  });
+
+  test('the first to the target wins: the last goal sinks in for a second and a half, and nothing after it counts', () => {
+    const table = match({ target: 2 });
+    expect(table.banners[0]).toMatchObject({ text: 'FACE OFF!', sub: 'First to 2' });
+    aside(table);
+    shoot(table, 1);
+    run(table, 1.3);
+    expect(table.state).toBe('play');
+    // A second puck is on its way in when the winning goal is scored.
+    table.pucks.push({ ...table.pucks[0], trail: [], x: 250, y: 400, vx: 0, vy: -500 });
+    shoot(table, 1);
+    expect(table.score).toEqual({ 1: 2, 2: 0 });
+    expect(table.state).toBe('ending');
+    expect(table.ended).toEqual([]);
+    run(table, 1);
+    expect(table.pucks).toHaveLength(0);
+    expect(table.score).toEqual({ 1: 2, 2: 0 });
+    expect(table.ended).toEqual([]);
+    run(table, 0.3);
+    expect(table.state).toBe('over');
+    expect(table.ended).toEqual([1]);
+    // The table stands still after that, and says so only once. A paddle no longer follows its player.
+    const { x, y } = table.pads[1];
+    table.aim(1, 300, 700);
+    run(table, 5);
+    expect(table.ended).toEqual([1]);
+    expect(table.pucks).toHaveLength(0);
+    expect([table.pads[1].x, table.pads[1].y]).toEqual([x, y]);
+
+    // The other player wins the same way. One goal short of the target is not a win.
+    const other = match({ target: 3 });
+    aside(other);
+    for (let goals = 1; goals <= 3; goals++) {
+      expect(other.state).toBe('play');
+      shoot(other, 2);
+      run(other, 1.3);
+    }
+    run(other, 0.5);
+    expect(other.score).toEqual({ 1: 0, 2: 3 });
+    expect(other.ended).toEqual([2]);
+  });
+
+  test('a demo is played by the computer at both ends, announces nothing and never ends', () => {
+    const demo = match({ demo: true, target: 1 });
+    expect(demo.banners).toEqual([]);
+    const before = [demo.pads[1].y, demo.pads[2].y];
+    run(demo, 1);
+    expect(demo.pads[1].y).not.toBe(before[0]);
+    expect(demo.pads[2].y).not.toBe(before[1]);
+    shoot(demo, 1);
+    expect(demo.score[1]).toBeGreaterThan(0);
+    run(demo, 3);
+    expect(demo.state).not.toBe('over');
+    expect(demo.ended).toEqual([]);
+    expect(demo.banners).toEqual([]);
+    // Its score has two digits to be drawn in: after 99 it starts again.
+    demo.score[1] = 98;
+    demo.score[2] = 40;
+    demo.pucks.length = 0;
+    demo.pucks.push({ x: 300, y: -30, vx: 0, vy: -100, r: 22, last: 0, trail: [], hc: 0, dead: false, stuck: 0 });
+    demo.step(1 / 60);
+    expect(demo.score).toEqual({ 1: 0, 2: 0 });
+
+    // Two people: neither paddle moves by itself. One person: only the far one does.
+    const duo = match();
+    run(duo, 1);
+    expect([duo.pads[1].y, duo.pads[2].y]).toEqual([0.84 * H, 0.16 * H]);
+    const solo = match({ solo: true });
+    run(solo, 1);
+    expect(solo.pads[1].y).toBe(0.84 * H);
+    expect(solo.pads[2].y).not.toBe(0.16 * H);
+  });
+
+  test('the computer is quicker at each level, and a demo is played at the second', () => {
+    /** How far the computer's paddle goes in its first sixtieth of a second, chasing a puck far to one side. */
+    const firstStep = (options) => {
+      dice = 0.5;
+      const table = match({ solo: true, ...options });
+      place(table, { x: 60, y: 420 });
+      const { x, y } = table.pads[2];
+      table.step(1 / 60);
+      return Math.hypot(table.pads[2].x - x, table.pads[2].y - y) * 60;
+    };
+    expect([0, 1, 2, 3].map((level) => Math.round(firstStep({ level })))).toEqual([480, 800, 1150, 1650]);
+    expect(Math.round(firstStep({ demo: true, level: 3 }))).toBe(800);
+  });
+
+  test('power-ups appear only when they are on, one at a time, and each goes after ten seconds', () => {
+    const off = match();
+    run(off, 30);
+    expect(off.pows).toEqual([]);
+
+    const on = match({ powers: true });
+    run(on, 6.4);
+    expect(on.pows).toEqual([]);
+    run(on, 0.2);
+    expect(on.pows).toHaveLength(1);
+    expect(on.pows[0]).toMatchObject({ type: 'multi' });
+    const first = on.pows[0];
+    for (let i = 0; i < 9.8 * 60; i++) {
+      on.step(1 / 60);
+      expect(on.pows.length).toBeLessThanOrEqual(1);
+    }
+    expect(on.pows[0]).toBe(first);
+    run(on, 0.5);
+    expect(on.pows[0]).not.toBe(first);
+  });
+
+  test('a puck takes a power-up for whoever hit it last, and a puck nobody has hit takes nothing', () => {
+    const table = match();
+    grab(table, 'giant', 0);
+    expect(table.pows).toHaveLength(1);
+    // Nor does a puck that only passes close by. A puck is 22 across the middle and a power-up 26.
+    place(table, { x: 300, y: 650, last: 1 });
+    table.step(1 / 60);
+    expect(table.pows).toHaveLength(1);
+    place(table, { x: 300, y: 646, last: 1 });
+    table.step(1 / 60);
+    expect(table.pows).toHaveLength(0);
+    expect(table.pads[1].giant).toBeGreaterThan(0);
+    place(table, { x: 100, y: 300 });
+    run(table, 9);
+
+    // Giant: the paddle grows, and shrinks again after eight seconds.
+    grab(table, 'giant', 1);
+    expect(table.pows).toHaveLength(0);
+    expect(table.banners.at(-1)).toMatchObject({ text: 'GIANT!', sub: 'Blue got paddle' });
+    place(table, { x: 100, y: 300 });
+    run(table, 1);
+    expect(table.pads[1].R).toBeCloseTo(66, 1);
+    expect(table.pads[2].R).toBe(40);
+    run(table, 6.9);
+    expect(table.pads[1].R).toBeCloseTo(66, 1);
+    run(table, 1.1);
+    expect(table.pads[1].R).toBeCloseTo(40, 1);
+
+    // Freeze: the other paddle crawls for four seconds.
+    grab(table, 'freeze', 2);
+    expect(table.banners.at(-1)).toMatchObject({ text: 'FREEZE!', sub: 'Red froze Blue' });
+    place(table, { x: 100, y: 300 });
+    const from = table.pads[1].x;
+    table.aim(1, 560, table.pads[1].y);
+    run(table, 0.5);
+    expect(table.pads[1].x - from).toBeCloseTo(165, 0); // 330 a second
+    expect(table.pads[2].x).toBe(300);
+    // Still crawling a little under four seconds on, and free a moment later.
+    table.aim(1, table.pads[1].x, table.pads[1].y);
+    run(table, 3.2);
+    const later = table.pads[1].x;
+    table.aim(1, 40, table.pads[1].y);
+    run(table, 0.2);
+    expect(later - table.pads[1].x).toBeCloseTo(66, 0);
+    run(table, 0.3);
+    expect(table.pads[1].x).toBeCloseTo(40, 9);
+
+    // Multi-puck: two more pucks, sent at the other player.
+    grab(table, 'multi', 2);
+    expect(table.banners.at(-1)).toMatchObject({ text: 'MULTI-PUCK!', sub: 'Red got chaos' });
+    expect(table.pucks).toHaveLength(3);
+    expect(table.pucks.slice(1).map((puck) => [puck.last, puck.vy > 0])).toEqual([
+      [2, true],
+      [2, true],
+    ]);
+    // Player 1's go the other way. There are never more than five pucks on the table.
+    grab(table, 'multi', 1);
+    expect(table.pucks).toHaveLength(5);
+    expect(table.pucks.slice(3).map((puck) => [puck.last, puck.vy < 0])).toEqual([
+      [1, true],
+      [1, true],
+    ]);
+    grab(table, 'multi', 1);
+    expect(table.pucks).toHaveLength(5);
+  });
+
+  test('a goal shield locks the goal of whoever took it, for seven seconds', () => {
+    const table = match();
+    aside(table);
+    grab(table, 'shield', 2);
+    expect(table.banners.at(-1)).toMatchObject({ text: 'SHIELD!', sub: 'Red got goal locked' });
+    shoot(table, 1);
+    expect(table.score).toEqual({ 1: 0, 2: 0 });
+    expect(table.pucks[0].vy).toBeGreaterThan(0);
+    // It is still locked a little under seven seconds on, and open after that.
+    place(table, { x: 100, y: 600 });
+    run(table, 6.3);
+    shoot(table, 1);
+    expect(table.score).toEqual({ 1: 0, 2: 0 });
+    place(table, { x: 100, y: 600 });
+    run(table, 0.5);
+    shoot(table, 1);
+    expect(table.score).toEqual({ 1: 1, 2: 0 });
+
+    // Only the goal of the player who took it is locked.
+    const other = match();
+    aside(other);
+    grab(other, 'shield', 2);
+    shoot(other, 2);
+    expect(other.score).toEqual({ 1: 0, 2: 1 });
+  });
+
+  test('one person reads about a power-up in their own words', () => {
+    const table = match({ solo: true, level: 0, names: { 1: 'You', 2: 'CPU' } });
+    grab(table, 'freeze', 1);
+    expect(table.banners.at(-1).sub).toBe('You froze the CPU');
+    grab(table, 'freeze', 2);
+    expect(table.banners.at(-1).sub).toBe('CPU froze you');
+    grab(table, 'giant', 1);
+    expect(table.banners.at(-1).sub).toBe('You got paddle');
+  });
+
+  test('a slow puck in a corner, where no paddle can reach it, is kicked out', () => {
+    const table = match();
+    /** Leaves the puck in a corner, and gives how it is moving in the instant it is kicked. */
+    const kick = (x, y) => {
+      place(table, { x, y });
+      run(table, 0.5);
+      expect(Math.hypot(table.pucks[0].vx, table.pucks[0].vy)).toBe(0);
+      for (let i = 0; i < 12 && !table.pucks[0].vx; i++) table.step(1 / 60);
+      return [table.pucks[0].vx, table.pucks[0].vy];
+    };
+    // Out of the corner, towards the middle of the table.
+    expect(kick(30, 30)).toEqual([650, 450].map((v) => expect.closeTo(v, 1)));
+    expect(kick(570, H - 30)).toEqual([-650, -450].map((v) => expect.closeTo(v, 1)));
+    // A puck lying still in the open is left alone.
+    place(table, { x: 300, y: 300 });
+    run(table, 2);
+    expect(table.pucks[0]).toMatchObject({ x: 300, y: 300, vx: 0, vy: 0 });
+  });
+
+  test('when the screen turns, everything keeps its place along the table', () => {
+    const table = match({ powers: true });
+    table.aim(1, 200, 900);
+    run(table, 7);
+    table.setHeight(780);
+    expect(table.height).toBe(780);
+    expect(table.pucks[0].y).toBeCloseTo(0.66 * 780, 9);
+    expect(table.pads[1].y).toBeCloseTo(0.75 * 780, 9);
+    expect(table.pads[2].y).toBeCloseTo(0.16 * 780, 9);
+    expect(table.pows[0].y).toBeCloseTo(0.5 * 780, 0);
+    // The paddle is still where its player left it, not sliding to a stale target.
+    run(table, 0.5);
+    expect(table.pads[1].y).toBeCloseTo(0.75 * 780, 9);
+  });
+
+  test('the card at the end names the winner, and one person is spoken to as You', () => {
+    const score = { 1: 7, 2: 4 };
+    expect(hockey.verdict(1, score, true, { 1: 'You', 2: 'CPU' })).toEqual({ title: 'You win!', color: BLUE, figure: '7 – 4' });
+    expect(hockey.verdict(2, score, true, { 1: 'You', 2: 'CPU' })).toEqual({ title: 'CPU wins!', color: RED, figure: '7 – 4' });
+    expect(hockey.verdict(1, score, false, { 1: 'Blue', 2: 'Red' })).toMatchObject({ title: 'Blue wins!', color: BLUE });
+    expect(hockey.verdict(2, score, false, { 1: 'Blue', 2: 'Red' })).toMatchObject({ title: 'Red wins!', color: RED });
+  });
+
+  test('the record against the computer counts wins and losses, and says nothing before the first match', () => {
+    expect(hockey.recordLine(undefined)).toBe('');
+    expect(hockey.tally(undefined, true)).toEqual({ w: 1, l: 0 });
+    expect(hockey.tally({ w: 2, l: 3 }, false)).toEqual({ w: 2, l: 4 });
+    expect(hockey.tally({ w: 2, l: 3 }, true)).toEqual({ w: 3, l: 3 });
+    expect(hockey.recordLine({ w: 1, l: 1 })).toBe('Your record vs CPU: 1 win, 1 loss');
+    expect(hockey.recordLine({ w: 0, l: 2 })).toBe('Your record vs CPU: 0 wins, 2 losses');
+    expect(hockey.recordLine({ w: 3, l: 0 })).toBe('Your record vs CPU: 3 wins, 0 losses');
   });
 });

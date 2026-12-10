@@ -94,6 +94,13 @@ export function trackHeld() {
 
 export const held = (page) => page.evaluate(() => window.__held());
 
+/** Makes the page believe it was hidden or shown, as when the player switches apps. */
+export const setHidden = (page, hidden) =>
+  page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+
 /** Waits for a number of repaints. For checking that something did not happen. */
 export const repaints = (page, count) =>
   page.evaluate(

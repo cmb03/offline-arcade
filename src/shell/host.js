@@ -13,7 +13,8 @@ const quiet = { audio: { tone() {} }, haptic() {}, fx: { confetti() {} } };
  * every game: { audio, haptic, fx }. `on.changed()` is called when the open
  * game says its state moved, `on.rules()` when it asks for the rules,
  * `on.end(result)` when it says it is over, `on.round(result, next)` when a
- * round is, `on.pass(who, ready)` when the phone must change hands, and
+ * round is, `on.pass(who, ready)` when the phone must change hands,
+ * `on.pause()` when it asks to be paused, and
  * `on.gone()` when a game stops by itself, which today means it crashed. `settings` is where things
  * are kept between visits: get, set, readSave and writeSave.
  */
@@ -121,7 +122,8 @@ export function createHost(parent, kit, on, settings) {
 
     const id = game.meta.id;
     const screen = document.createElement('section');
-    screen.className = 'app';
+    // A game that draws the whole screen gets it all: no frame around it and no scrolling.
+    screen.className = app.layout === 'full' ? 'app full' : 'app';
     screen.innerHTML = `<div class="app-wrap"><div class="g-${id}"></div></div>`;
     const root = screen.firstChild.firstChild;
     if (bar) root.before(bar);
@@ -177,6 +179,8 @@ export function createHost(parent, kit, on, settings) {
       },
       /** Opens the rules, for a game that has its own Rules button. */
       rules: safe(() => demo || on.rules()),
+      /** Pauses the game behind the shell's Paused card, for a game that fills the screen and has its own pause button. */
+      pause: safe(() => demo || on.pause()),
       /** The game is over: the shell shows the result card. */
       end: safe((result) => demo || on.end(result)),
       /** A round is over and the game is not: the shell shows the same card, and calls next() when the player asks for the next round. */
@@ -224,6 +228,8 @@ export function createHost(parent, kit, on, settings) {
     },
     /** Forgets what a game saved. */
     forget: (id) => remember(id, null),
+    /** A line about the game as it stands, for the Paused card: the score, say. Empty if the game has none. */
+    status: () => (live && guard(live, () => live.handle.status?.())()) ?? '',
     /** True, false, or null when the open game has no Undo. */
     canUndo: () => (live && !live.demo && live.handle.undo ? !!guard(live, () => live.handle.canUndo?.() ?? true)() : null),
     undo: () => live && guard(live, () => live.handle.undo?.())(),

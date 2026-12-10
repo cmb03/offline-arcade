@@ -3,8 +3,8 @@
 // tests/fixtures/games, opened from the real home screen of the real shell.
 import { test as base, expect } from '@playwright/test';
 import { TEST_ARCADE_URL } from './support/test-arcade.js';
-import { repaints } from './support/leaks.js';
-import { turns, loop, countTones } from './drivers/fixtures.js';
+import { repaints, setHidden } from './support/leaks.js';
+import { turns, loop, full, countTones } from './drivers/fixtures.js';
 import home from './drivers/home.js';
 
 const test = base.extend({
@@ -513,6 +513,143 @@ test('the menu holds the game still, and gives back a game that cannot save', as
   await press(loop.resume);
   expect(await loop.state(page)).toBe('running');
   await expect.poll(() => loop.frames(page)).toBeGreaterThan(frozen);
+});
+
+// Pause, for a game played in real time.
+
+test('Esc and P pause a real-time game and resume it, and it stays paused when the player comes back to the page', async ({ page, arcade, press }) => {
+  await press(loop.tile);
+  // There is nothing to pause at a menu: the demo behind it plays on.
+  await page.keyboard.press('p');
+  await expect(page.locator(loop.paused.card)).toHaveCount(0);
+  expect(await loop.state(page)).toBe('running');
+  await press(loop.start[1]);
+  await expect.poll(() => loop.frames(page)).toBeGreaterThan(3);
+  // This game does not ask for the whole screen, so it keeps the shell's frame.
+  expect((await page.locator(loop.root).boundingBox()).width).toBeLessThanOrEqual(560);
+  // No other key pauses it.
+  for (const key of ['a', 'Enter', ' ']) await page.keyboard.press(key);
+  await expect(page.locator(loop.paused.card)).toHaveCount(0);
+  expect(await loop.state(page)).toBe('running');
+
+  for (const key of ['Escape', 'p']) {
+    await page.keyboard.press(key);
+    await expect(page.locator(loop.paused.card)).toBeVisible();
+    expect(await loop.state(page)).toBe('paused');
+    // This game says nothing about how it stands, so the card has no line.
+    await expect(page.locator(loop.paused.line)).toHaveText('');
+    const frozen = await loop.frames(page);
+    await repaints(page, 20);
+    expect(await loop.frames(page)).toBe(frozen);
+    await page.keyboard.press(key);
+    await expect(page.locator(loop.paused.card)).toHaveCount(0);
+    expect(await loop.state(page)).toBe('running');
+    await expect.poll(() => loop.frames(page)).toBeGreaterThan(frozen);
+  }
+
+  // Leaving the page pauses it, and coming back does not start it again. The rules close on the way.
+  await press(loop.barRules);
+  await setHidden(page, true);
+  await setHidden(page, false);
+  await expect(page.locator(loop.paused.card)).toBeVisible();
+  await expect(page.locator(loop.rules.overlay)).toHaveCount(0);
+  expect(await loop.state(page)).toBe('paused');
+  // Leaving again puts no second card up.
+  await setHidden(page, true);
+  await setHidden(page, false);
+  await expect(page.locator(loop.paused.card)).toHaveCount(1);
+  await press(loop.paused.resume);
+  await expect(page.locator(loop.paused.card)).toHaveCount(0);
+  expect(await loop.state(page)).toBe('running');
+});
+
+test('from the Paused card: Restart starts again with the same players, Menu keeps the game, and Back goes to the menu', async ({ page, arcade, press }) => {
+  await press(loop.tile);
+  await press(loop.start[2]);
+  await expect.poll(() => loop.frames(page)).toBeGreaterThan(60);
+
+  await page.keyboard.press('p');
+  await press(loop.paused.restart);
+  await expect(page.locator(loop.paused.card)).toHaveCount(0);
+  expect(await loop.frames(page)).toBeLessThan(60);
+  expect(await loop.humans(page)).toBe('2');
+  expect(await loop.state(page)).toBe('running');
+  await expect.poll(() => loop.frames(page)).toBeGreaterThan(3);
+
+  // Menu: the game waits behind the menu, and Resume gives it back running, with no card.
+  await page.keyboard.press('p');
+  await press(loop.paused.menu);
+  await expect(page.locator(loop.menu)).toBeVisible();
+  await expect(page.locator(loop.paused.card)).toHaveCount(0);
+  // The menu is not a place to pause from.
+  await page.keyboard.press('p');
+  await expect(page.locator(loop.paused.card)).toHaveCount(0);
+  await expect.poll(() => entries(page)).toBe(1);
+  expect(await loop.state(page)).toBe('paused');
+  const frozen = await loop.frames(page);
+  await press(loop.resume);
+  await expect(page.locator(loop.menu)).toBeHidden();
+  await expect(page.locator(loop.paused.card)).toHaveCount(0);
+  expect(await loop.state(page)).toBe('running');
+  await expect.poll(() => loop.frames(page)).toBeGreaterThan(frozen);
+
+  // Back from the card goes to the menu, and from there home.
+  await page.keyboard.press('Escape');
+  await expect(page.locator(loop.paused.card)).toBeVisible();
+  expect(await entries(page)).toBe(2);
+  await page.goBack();
+  await expect(page.locator(loop.menu)).toBeVisible();
+  await expect(page.locator(loop.paused.card)).toHaveCount(0);
+  await expect(page.locator(loop.resume)).toBeVisible();
+  await page.goBack();
+  await expect(page.locator(home.screen)).toBeVisible();
+  expect(await entries(page)).toBe(0);
+});
+
+test('a turn-based game is not paused by a key or by leaving the page', async ({ page, arcade, press }) => {
+  await press(turns.tile);
+  await press(turns.start[1]);
+  for (const key of ['Escape', 'p']) {
+    await page.keyboard.press(key);
+    await expect(page.locator(turns.paused.card)).toHaveCount(0);
+  }
+  await setHidden(page, true);
+  await setHidden(page, false);
+  await expect(page.locator(turns.paused.card)).toHaveCount(0);
+  await press(turns.cell(3));
+  await expect.poll(() => turns.cells(page)).toBe('R--P-');
+});
+
+test('a game that asks for the whole screen gets it, with no bar, and pauses itself with its own button', async ({ page, arcade, press }) => {
+  await press(full.tile);
+  await press(full.start[1]);
+  const { width, height } = page.viewportSize();
+  await expect.poll(() => full.size(page)).toBe(`${width}x${height}`);
+  expect(await page.locator(full.root).boundingBox()).toEqual({ x: 0, y: 0, width, height });
+  await expect(page.locator(full.title)).toHaveCount(0);
+  await expect.poll(() => full.frames(page)).toBeGreaterThan(3);
+
+  await press(full.stop);
+  await expect(page.locator(full.paused.card)).toBeVisible();
+  expect(await full.state(page)).toBe('paused');
+  // The card says how the game stands, in the game's own words.
+  const frozen = await full.frames(page);
+  await expect(page.locator(full.paused.line)).toHaveText(`Frame ${frozen}`);
+  await repaints(page, 20);
+  expect(await full.frames(page)).toBe(frozen);
+
+  await press(full.paused.resume);
+  await expect(page.locator(full.paused.card)).toHaveCount(0);
+  expect(await full.state(page)).toBe('running');
+  await expect.poll(() => full.frames(page)).toBeGreaterThan(frozen);
+
+  // The way out is through the card.
+  await press(full.stop);
+  await press(full.paused.menu);
+  await expect(page.locator(full.menu)).toBeVisible();
+  await press(full.home);
+  await expect(page.locator(home.screen)).toBeVisible();
+  await expect(page.locator(full.root)).toHaveCount(0);
 });
 
 test('options are drawn from the game, passed to it, and survive a reload', async ({ page, arcade, press }) => {

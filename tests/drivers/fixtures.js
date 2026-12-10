@@ -49,6 +49,22 @@ export const loop = {
   root: '.g-loop',
   frames: async (page) => Number((await data('.g-loop', 'frames')(page)) ?? 0),
   state: data('.g-loop', 'state'),
+  humans: data('.g-loop', 'humans'),
+  /** The shortest step, in seconds, that a frame of the game has been handed. */
+  leastStep: async (page) => Number(await data('.g-loop', 'least')(page)),
+};
+
+export const full = {
+  ...shell,
+  name: 'Fixture Full',
+  tile: tile('full'),
+  root: '.g-full',
+  /** The game's own pause button. It has no top bar. */
+  stop: '.g-full .stop',
+  frames: async (page) => Number((await data('.g-full', 'frames')(page)) ?? 0),
+  state: data('.g-full', 'state'),
+  /** The size the game was told it has, as "390x844". */
+  size: data('.g-full', 'size'),
 };
 
 export const faulty = {

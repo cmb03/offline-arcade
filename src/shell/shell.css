@@ -20,6 +20,21 @@
   margin: 0 auto;
   padding: 12px 14px 24px;
 }
+/* A game that draws the whole screen: no frame around it, nothing to scroll. */
+.app.full {
+  overflow: hidden;
+  touch-action: none;
+}
+.app.full .app-wrap {
+  display: block;
+  max-width: none;
+  height: 100%;
+  padding: 0;
+}
+.app.full .app-wrap > div {
+  position: relative;
+  height: 100%;
+}
 /* A long name gets smaller type, on one line. */
 .app .tt-top .long {
   font-size: clamp(16px, 4.8vw, 26px);
@@ -27,8 +42,32 @@
 }
 .app-menu,
 .app-result,
-.app-pass {
+.app-pass,
+.app-pause {
   z-index: 7;
+}
+/* What a game's coloured things mean, two to a line on the menu. */
+.app-key {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  margin: 12px 0 8px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+}
+.app-key i {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid #2a1a10;
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+.app-figure {
+  font: 400 30px Bungee, Impact, system-ui;
+  margin: 4px 0 16px;
 }
 .app-points {
   margin: 0 0 4px;
