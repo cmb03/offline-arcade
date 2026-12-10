@@ -2,7 +2,7 @@
 
 **Seven games. One HTML file. Airplane mode welcome.**
 
-Built for the part of a flight when the tray table is down and the Wi-Fi isn't worth it. Play a quick round of air hockey, pass the phone for dominoes, or settle in for a game of chess. The whole arcade fits in a **204 KB** download. No install, no account, no server.
+Built for the part of a flight when the tray table is down and the Wi-Fi isn't worth it. Play a quick round of air hockey, pass the phone for dominoes, or settle in for a game of chess. The whole arcade fits in a **187 KB** download. No install, no account, no server.
 
 ## Play in under a minute
 
@@ -27,13 +27,13 @@ Actual gameplay screenshots captured at phone width. Six games support solo play
 
 **How many good games fit in one file before it stops feeling instant on a phone?**
 
-The current build is **203,948 bytes**, including game logic, styles, graphics, and two embedded fonts. Canvas, SVG, and CSS draw the arcade; Web Audio synthesizes the sounds. The browser doesn't need to fetch a library, image, font, or audio file to play.
+The current build is **187,433 bytes**, including game logic, styles, graphics, and two embedded fonts. Canvas, SVG, and CSS draw the arcade; Web Audio synthesizes the sounds. The browser doesn't need to fetch a library, image, font, or audio file to play.
 
 The single file is now built from source and checked by automated offline tests. The goal is **30 games** while tracking file size, startup time, and memory as the library grows. One downloadable file is the constraint, not a shortcut around building real games.
 
 ## Build it yourself
 
-The source lives in [`src/`](./src/): a small shared core, one folder per game, and the two fonts. A short Node script joins it into the single file. Nothing from the build tools ends up in that file.
+The source lives in [`src/`](./src/): a shared game shell, one folder per game, and the two fonts. A short Node script joins it into the single file. Nothing from the build tools ends up in that file.
 
 ```
 npm ci            # installs the two dev tools: a bundler (esbuild) and a test runner (Playwright)
