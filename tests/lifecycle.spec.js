@@ -38,6 +38,9 @@ test('a turn-based game leaves nothing behind', async ({ page, arcade, press }) 
 
   await press(turns.tile);
   await expect(page.locator(home.screen)).toBeHidden();
+  await press(turns.rules.open);
+  await press(turns.rules.close);
+  await press(turns.start[1]);
   await press(turns.cell(2));
   await expect.poll(() => turns.cells(page)).toBe('R-P--');
   await expect.poll(() => turns.ticks(page)).toBeGreaterThan(1);
@@ -48,6 +51,8 @@ test('a turn-based game leaves nothing behind', async ({ page, arcade, press }) 
   for (const kind of ['listeners', 'observers', 'elements', 'styles']) expect(open[kind], kind).toBeGreaterThan(atHome[kind]);
 
   await press(turns.cell(4)); // leave with a reply still on its way
+  await page.goBack();
+  await expect(page.locator(turns.menu)).toBeVisible();
   await page.goBack();
   await expect(page.locator(home.screen)).toBeVisible();
   await expect(page.locator(turns.root)).toHaveCount(0);
@@ -60,11 +65,13 @@ test('a real-time game leaves nothing behind', async ({ page, arcade, press }) =
   const atHome = await held(page);
 
   await press(loop.tile);
+  await press(loop.start[1]);
   await expect.poll(() => loop.frames(page)).toBeGreaterThan(5);
   const open = await held(page);
   for (const kind of ['observers', 'elements']) expect(open[kind], kind).toBeGreaterThan(atHome[kind]);
 
-  await page.goBack();
+  await loop.toMenu(page, press);
+  await press(loop.home);
   await expect(page.locator(home.screen)).toBeVisible();
   await expect(page.locator(loop.root)).toHaveCount(0);
   await expect.poll(() => held(page)).toEqual(atHome);
@@ -73,19 +80,29 @@ test('a real-time game leaves nothing behind', async ({ page, arcade, press }) =
 
 test('a game comes back as it was left', async ({ page, arcade, press }) => {
   await press(turns.tile);
+  await expect(page.locator(turns.resume)).toBeHidden();
+  await press(turns.start[1]);
   await press(turns.cell(3));
   await expect.poll(() => turns.cells(page)).toBe('R--P-');
-  await page.goBack();
+  await turns.toMenu(page, press);
+  await press(turns.home);
   await expect(page.locator(home.screen)).toBeVisible();
+  await expect(page.locator(turns.root)).toHaveCount(0);
 
+  // The game is behind its menu again, and Resume gives it back.
   await press(turns.tile);
-  await expect.poll(() => turns.cells(page)).toBe('R--P-');
+  await expect(page.locator(turns.resume)).toBeVisible();
+  expect(await turns.cells(page)).toBe('R--P-');
+  await press(turns.resume);
+  await expect(page.locator(turns.menu)).toHaveCount(0);
+  expect(await turns.cells(page)).toBe('R--P-');
   await expect(page.locator(turns.status)).toHaveText('Your turn');
   expect(arcade.problems).toEqual([]);
 });
 
 test('timers and frames stop while the page is hidden, and carry on after', async ({ page, arcade, press }) => {
   await press(loop.tile);
+  await press(loop.start[1]);
   await expect.poll(() => loop.frames(page)).toBeGreaterThan(5);
   await setHidden(page, true);
   expect(await loop.state(page)).toBe('paused');
@@ -95,10 +112,12 @@ test('timers and frames stop while the page is hidden, and carry on after', asyn
   await setHidden(page, false);
   expect(await loop.state(page)).toBe('running');
   await expect.poll(() => loop.frames(page)).toBeGreaterThan(frozen);
-  await page.goBack();
+  await loop.toMenu(page, press);
+  await press(loop.home);
 
   // A reply that is on its way waits too. It is not lost and it is not early.
   await press(turns.tile);
+  await press(turns.start[1]);
   await press(turns.cell(2));
   await setHidden(page, true);
   const ticks = await turns.ticks(page);
@@ -113,11 +132,19 @@ test('timers and frames stop while the page is hidden, and carry on after', asyn
 
 test('keys reach the open game, and only while it runs', async ({ page, arcade, press }) => {
   await press(turns.tile);
+  await press(turns.start[1]);
   await expect(page.locator(turns.status)).toHaveText('Your turn');
   await setHidden(page, true);
   await page.keyboard.press('4');
   expect(await turns.cells(page)).toBe('-----');
   await setHidden(page, false);
+
+  // Nor while its menu is up.
+  await turns.toMenu(page, press);
+  await page.keyboard.press('4');
+  expect(await turns.cells(page)).toBe('-----');
+  await press(turns.resume);
+
   await page.keyboard.press('4');
   await expect.poll(() => turns.cells(page)).toBe('R--P-');
   expect(arcade.problems).toEqual([]);
@@ -132,12 +159,16 @@ test("a game's styles stay inside the game", async ({ page, arcade, press }) => 
   await press(turns.tile);
   expect(await radius(turns.cell(0))).toBe('13px');
   expect(await radius(home.chip())).toBe(chip);
+  // Nor do they reach the shell's own buttons around the game.
+  expect(await radius(turns.start[1])).not.toBe('13px');
+  expect(await radius(turns.undo)).not.toBe('13px');
   expect(arcade.problems).toEqual([]);
 });
 
 test('a game that throws is closed, and the arcade carries on', async ({ page, arcade, press }) => {
   const atHome = await held(page);
   await press(faulty.tile);
+  await press(faulty.start[1]);
   await press(faulty.button);
 
   await expect(page.locator(home.screen)).toBeVisible();
@@ -148,9 +179,11 @@ test('a game that throws is closed, and the arcade carries on', async ({ page, a
 
   // The arcade is still in one piece: another game opens and plays.
   await press(turns.tile);
+  await press(turns.start[1]);
   await press(turns.cell(0));
   await expect.poll(() => turns.cells(page)).toBe('PR---');
-  await page.goBack();
+  await turns.toMenu(page, press);
+  await press(turns.home);
   await expect(page.locator(home.screen)).toBeVisible();
 });
 
@@ -168,6 +201,8 @@ test('opening two games in the same breath leaves one on screen', async ({ page,
   await expect(page.locator(loop.root)).toHaveCount(1);
   await repaints(page, 5);
   await expect(page.locator(turns.all)).toHaveCount(1);
+  await expect(page.locator(loop.menu)).toHaveCount(1);
+  await expect(page.locator(`${loop.menu} h1`)).toHaveText(loop.name);
 
   await page.goBack();
   await expect(page.locator(home.screen)).toBeVisible();

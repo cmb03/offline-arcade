@@ -5,7 +5,7 @@
 - **The lifecycle** (`meta.js`, `mount(ctx)`, the handle a game returns, and `ctx`) settles at the end of step 3, when all 7 games run on it.
 - **The engine API** (`engine.js`) settles at the end of step 5, with the `match` and `think` kits, before any new game is built.
 
-Until then, expect it to change. Each part below says whether it is built. No real game uses the lifecycle yet. Three fixture games in `tests/fixtures/games` do, and the tests run them inside the real shell.
+Until then, expect it to change. Each part below says whether it is built. No real game uses the lifecycle yet. Three fixture games in `tests/fixtures/games` do, and the tests run them inside the real shell, through the shell's own menu, top bar and rules.
 
 The arcade is a small operating system. The **shell** owns everything shared. Each **game** is an app that plugs into the shell through this contract and knows nothing about the other games. **Kits** are optional libraries that carry what games have in common.
 
@@ -47,29 +47,41 @@ Hearts would be `seats: 4, humans: [1]`. Sudoku is `seats: 1, humans: [1], kind:
 
 Loaded only when the game is opened. It must have no top-level side effects and no module-level mutable state, so that leaving a game leaves nothing behind.
 
-**Built:** `css`, `mount(ctx)` and, on the handle, `save`, `pause`, `resume` and `unmount`. The rest is planned.
+**Built:** everything in the first block. **Planned:** the second block.
 
 ```js
 import css from './style.css';
 
 export default {
   css,                       // the game's stylesheet, added on mount and removed on unmount
+  tagline: 'Drop four in a row to win.',   // under the name on the menu card; the blurb if left out
+  noun: 'puzzle',            // "New puzzle", "Resume puzzle"; 'game' if left out
   options: [                 // the shell draws the menu card from this
-    { key: 'level',  label: 'CPU level', values: ['Easy', 'Medium', 'Hard'], def: 1, show: '1p' },
+    { key: 'level',  label: 'CPU level', values: ['Easy', 'Medium', 'Hard'], def: 1, wide: true },
     { key: 'vanish', label: 'Vanish',    values: ['Off', 'On'],              def: 0, rule: true }
   ],
+  tips: ['Tapped the wrong square? Hit Undo at the top.'],   // lines under the options
   rules: ['<b>Deal.</b> ...'], // the shell draws the rules overlay from this
-  layout: 'framed',          // 'framed' = shell top bar; 'full' = full-bleed canvas
-  saveVersion: 1,
-  migrate(old) {},           // optional: upgrade a save from an earlier saveVersion
-  score: { label: 'Time', better: 'low' },   // optional: lets the shell rank results
+  rulesTip: 'Tap a piece to see where it can go.',           // a closing line under the rules
   mount(ctx) {               // may return a Promise
     return { save, undo, canUndo, pause, resume, unmount }
   }
 }
 ```
 
-- An option marked `rule: true` changes the rules. It is fixed when a game starts and stored with the save. Other options (sound, showing mistakes) may change mid-game.
+```js
+  layout: 'framed',          // 'framed' = shell top bar; 'full' = full-bleed canvas
+  saveVersion: 1,
+  migrate(old) {},           // optional: upgrade a save from an earlier saveVersion
+  score: { label: 'Time', better: 'low' },   // optional: lets the shell rank results
+```
+
+**The menu card** has the same parts for every game: All games, the name, the tagline, Resume when there is a game to resume, the start buttons (1 Player and 2 Players, or one New button for a game for one), the options, the Sound switch, the tips, and How to play when there are rules. A demo of the game plays behind it, or the game the player left.
+
+**The top bar** has Menu, the name, and one more button: Undo if the game returns `undo`, otherwise Rules if it has rules. A game with both puts its own Rules button where it likes. (That needs `ctx.rules()`, which arrives with the first game that wants it.)
+
+- An option marked `rule: true` changes the rules. It is fixed when a game starts and stored with the save. Other options (CPU level, showing mistakes) may change mid-game. A game never watches for that: when one changes behind the menu, the shell starts the game again from its own `save()` with the new options.
+- `undo()` takes back one step. `canUndo()` says whether there is one; the shell asks after every `changed()`.
 - Option values are stored as their position in `values`. New values are added at the end, never inserted, so old saves and challenge codes keep their meaning.
 - Every method on the returned handle is optional.
 - `save()` is synchronous, returns plain JSON, and must be valid at any instant. In practice: change the state first, animate second.
@@ -114,7 +126,8 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 | Member | Purpose |
 | --- | --- |
 | `root` | The game's element. It and the game's stylesheet are added on mount and removed on unmount. |
-| `opts` | The options the game was started with. Empty until the shell draws menus. |
+| `opts` | What the game was started with: each option's value by key (its position in `values`), `humans` (how many people are playing) and `demo`. |
+| `opts.demo` | True for the game that plays by itself behind the menu. The shell gives a demo no sound, no keys and no save. A game with nothing worth watching may simply show its start position. |
 | `saved` | The payload from an earlier `save()`, or null. Kept in memory for now; step 4 makes it last. |
 | `signal` | An AbortSignal that fires on unmount. |
 | `on(target, type, fn, options)` | `addEventListener` that is removed on unmount. A game never calls `addEventListener` itself. |
@@ -130,10 +143,10 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 
 | Member | Purpose | Arrives with |
 | --- | --- | --- |
-| `opts` in full | `{ seats: [{ kind, name, color, level }], first, seed, fixed, demo, session, ...option values }`. Seat names and colours come from here. A game never hardcodes "You" or "CPU". | Shell menus |
-| `opts.demo` | True for the muted game that plays behind the menu. The shell ignores input, sound and results from a demo. A game with nothing worth watching may simply show its start position. | Shell menus |
+| `opts` in full | `{ seats: [{ kind, name, color, level }], first, seed, fixed, session, ...option values }`. Seat names and colours come from here. A game never hardcodes "You" or "CPU". | The first real game |
+| `rules()` | Opens the rules, for a game that places its own Rules button. | The first real game |
 | `clock` | Elapsed play time. The shell owns it, pauses it with the game and stores it with the save. | Sudoku |
-| `onBack(fn)` | Lets a game close its own dialog when the player presses Back. Return true if it handled it. | Shell menus |
+| `onBack(fn)` | Lets a game close its own dialog when the player presses Back. Return true if it handled it. | The first game with its own dialog |
 | `requestMenu()` | For a full-bleed game's own pause button. | Air Hockey |
 | `audio.cue(name)` | Named cues (`start`, `win`, `lose`) that are the same in every game. | Step 5 |
 | `ui.pass(name)` | Covers the screen and asks for the phone to be passed. Resolves when the next player is ready. | Dominoes |

@@ -1,9 +1,59 @@
-/* Where a game built on the app contract is shown. */
+/* The screen a game built on the app contract is shown on, and the shell's
+   own screens around it. The card, button and option styles they use are
+   still in src/core. They move here when the old core goes. */
 .app {
   position: fixed;
   inset: 0;
-  z-index: 5;
-  overflow: hidden;
+  z-index: 6;
+  overflow-y: auto;
+  touch-action: pan-y;
   background: #241631;
-  color: #fff8ef;
+  color: #2a1a10;
+}
+.app-wrap {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  max-width: 560px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 12px 14px 24px;
+}
+/* The top bar's buttons keep their shape. A long name gets smaller type instead. */
+.app .tt-top .ib {
+  flex: none;
+  white-space: nowrap;
+}
+.app .tt-top .long {
+  font-size: clamp(16px, 4.8vw, 26px);
+  white-space: nowrap;
+}
+.app-menu {
+  z-index: 7;
+}
+.app-rules {
+  z-index: 8;
+}
+.wide {
+  width: 100%;
+  margin: 6px 0 10px;
+}
+.rules {
+  text-align: left;
+}
+.rules h2 {
+  text-align: center;
+}
+.rules ol {
+  padding-left: 1.3em;
+  margin: 8px 0 12px;
+}
+.rules li {
+  margin: 7px 0;
+  font-size: 15px;
+}
+.rules .tip {
+  margin: 0 0 14px;
+  text-align: left;
 }

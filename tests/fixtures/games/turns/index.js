@@ -4,33 +4,48 @@ const CELLS = 5;
 
 export default {
   css,
+  tagline: 'Mark a cell. The reply marks the next free one.',
+  options: [
+    { key: 'level', label: 'CPU level', values: ['Easy', 'Medium', 'Hard'], def: 1, wide: true },
+    { key: 'wild', label: 'Wild', values: ['Off', 'On'], def: 0, rule: true },
+  ],
+  tips: ['A tip from the fixture.'],
+  rules: ['<b>Mark.</b> Press a cell.', '<b>Wait.</b> The reply takes the first free cell.'],
+  rulesTip: 'Undo takes back your move and its reply.',
+
   mount(ctx) {
-    const { root } = ctx;
-    // 0 is empty, 1 is the player, 2 is the reply.
+    const { root, opts } = ctx;
+    // 0 is empty, 1 is the player, 2 is the reply. `moves` lists the cells in the order they were taken.
     const cells = ctx.saved?.cells ?? Array(CELLS).fill(0);
+    const moves = ctx.saved?.moves ?? [];
     let ticks = 0;
 
+    root.dataset.level = opts.level;
+    root.dataset.wild = opts.wild;
+    root.dataset.humans = opts.humans;
     root.innerHTML = `<p class="status"></p><div class="row">${cells.map((_, i) => `<button class="cell" data-i="${i}"></button>`).join('')}</div>`;
     const render = () => {
       root.querySelectorAll('.cell').forEach((button, i) => (button.dataset.v = cells[i]));
       root.querySelector('.status').textContent = cells.includes(0) ? 'Your turn' : 'Full';
     };
 
-    const reply = (since) => {
-      const free = cells.indexOf(0);
-      if (free < 0) return;
-      cells[free] = 2;
-      // How many clock ticks the reply took. Both stop while the game is paused.
-      root.dataset.waited = ticks - since;
+    const take = (i, who) => {
+      cells[i] = who;
+      moves.push(i);
       ctx.audio.tone(440, 0.05);
       render();
       ctx.changed();
     };
+    const reply = (since) => {
+      const free = cells.indexOf(0);
+      if (free < 0) return;
+      // How many clock ticks the reply took. Both stop while the game is paused.
+      root.dataset.waited = ticks - since;
+      take(free, 2);
+    };
     const play = (i) => {
       if (cells[i]) return;
-      cells[i] = 1;
-      render();
-      ctx.changed();
+      take(i, 1);
       const since = ticks;
       ctx.time.after(300, () => reply(since));
     };
@@ -46,10 +61,19 @@ export default {
     ctx.on(document, 'pointerdown', () => (root.dataset.touched = 'yes'));
     ctx.time.every(100, () => (root.dataset.ticks = ++ticks));
     ctx.onResize(({ width }) => (root.dataset.width = width));
+    // The demo behind the menu plays by itself.
+    if (opts.demo) ctx.time.every(150, () => play(cells.indexOf(0)));
     render();
 
     return {
-      save: () => ({ cells }),
+      save: () => ({ cells, moves }),
+      canUndo: () => moves.length > 0,
+      undo() {
+        // Take back the player's last move and the reply to it.
+        for (let n = cells[moves[moves.length - 1]] === 2 ? 2 : 1; n > 0; n--) cells[moves.pop()] = 0;
+        render();
+        ctx.changed();
+      },
     };
   },
 };

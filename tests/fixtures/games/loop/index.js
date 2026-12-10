@@ -1,4 +1,7 @@
 export default {
+  // No options, no Undo and no save(): the menu must still hold this game and give it back.
+  rules: ['<b>Watch.</b> The dot moves.'],
+
   mount(ctx) {
     const { root } = ctx;
     root.innerHTML = '<canvas></canvas>';

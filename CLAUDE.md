@@ -34,7 +34,7 @@ The games are still **fragments of the original file, not modules**. Three games
 
 The home screen is new code. It is drawn from each game's `meta.js` and opens the old games through one bridge file, `src/shell/legacy.js`. That is the only new file allowed to touch `window.ARC` or name an old game's elements. `src/shell/router.js` makes the phone's Back button step back inside the arcade.
 
-`src/shell/host.js` runs a game built on the app contract: it mounts it, hands it `ctx`, pauses it, and clears up after it. No real game uses it yet. Three fixture games in `tests/fixtures/games` do. `docs/contract.md` says which parts of the contract are built.
+`src/shell/host.js` runs a game built on the app contract: it mounts it, hands it `ctx`, pauses it, and clears up after it. `src/shell/session.js` and `src/shell/screens.js` put the shell's own screens around it: the menu card, the top bar and the rules, all drawn from what the game declares. No real game uses them yet. Three fixture games in `tests/fixtures/games` do. `docs/contract.md` says which parts of the contract are built.
 
 ## Hard constraints
 
@@ -94,6 +94,7 @@ The setup also builds a **test arcade**, `dist/test-arcade.html`: the real arcad
 | `tests/back.spec.js` | For every game, Back steps from play to the menu and then home, the on-screen buttons leave no stray history entries, and the game still works when the browser refuses history calls. Back closes the rules. A reload opens at home. Forward does not reopen a game. Back never shows a Dominoes hand. |
 | `tests/home.spec.js` | Each category chip and the 2-player filter show the right games, filters combine, an empty result offers a way back, a filter survives a visit to a game, and nothing draws behind the home screen. |
 | `tests/lifecycle.spec.js` | A game opened and closed leaves no timer, listener, frame request, observer, element or stylesheet behind. It comes back as it was left. Timers and frames stop while the page is hidden. Keys reach it only while it runs. Its styles stay inside it. A game that throws is closed and the arcade carries on. |
+| `tests/shell.spec.js` | The shell's menu, top bar and rules, on the fixture games: the same three flows as the smoke test, a silent demo behind the menu, options drawn, passed and kept over a reload, a rule fixed at the start, the menu holding a game still, Undo, and Back. |
 | `tests/offline.spec.js` | Zero requests with the network off, fonts load from the file, and a static scan finds no URL or network API. |
 | `tests/rules.spec.js` | Chess move generation matches published perft counts on five positions. Every generated Sudoku has exactly one solution, judged by an independent solver. |
 | `tests/persist.spec.js` | Settings and a Sudoku in progress survive a reload. The arcade still runs when storage throws. |

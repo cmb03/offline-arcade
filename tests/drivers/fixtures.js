@@ -1,28 +1,54 @@
 // How to operate the fixture games in tests/fixtures/games.
+import shell from './shell.js';
+
 const tile = (id) => `#home [data-game="${id}"]`;
+const data = (root, name) => (page) => page.locator(root).evaluate((el, key) => el.dataset[key], name);
 
 export const turns = {
+  ...shell,
+  name: 'Fixture Turns',
   tile: tile('turns'),
   root: '.g-turns',
   status: '.g-turns .status',
   cell: (i) => `.g-turns .cell[data-i="${i}"]`,
   /** One character per cell: - empty, P the player, R the reply. */
   cells: (page) => page.locator('.g-turns .cell').evaluateAll((cells) => cells.map((c) => '-PR'[c.dataset.v]).join('')),
-  ticks: (page) => page.locator('.g-turns').evaluate((root) => Number(root.dataset.ticks ?? 0)),
+  ticks: async (page) => Number((await data('.g-turns', 'ticks')(page)) ?? 0),
   /** How many of the game's 100 ms clock ticks passed between the last move and its reply, which is due after 300 ms. */
-  waited: (page) => page.locator('.g-turns').evaluate((root) => Number(root.dataset.waited)),
+  waited: async (page) => Number(await data('.g-turns', 'waited')(page)),
+  /** What the game was started with, as text: the level's position, the Wild rule's position, the number of people. */
+  level: data('.g-turns', 'level'),
+  wild: data('.g-turns', 'wild'),
+  humans: data('.g-turns', 'humans'),
   all: '.app',
 };
 
 export const loop = {
+  ...shell,
+  name: 'Fixture Loop',
   tile: tile('loop'),
   root: '.g-loop',
-  frames: (page) => page.locator('.g-loop').evaluate((root) => Number(root.dataset.frames ?? 0)),
-  state: (page) => page.locator('.g-loop').evaluate((root) => root.dataset.state),
+  frames: async (page) => Number((await data('.g-loop', 'frames')(page)) ?? 0),
+  state: data('.g-loop', 'state'),
 };
 
 export const faulty = {
+  ...shell,
+  name: 'Fixture Faulty',
   tile: tile('faulty'),
   root: '.g-faulty',
   button: '.g-faulty .boom',
 };
+
+/** Counts the sounds the arcade is asked to play from now on. Returns a function that reads the count. */
+export async function countTones(page) {
+  await page.evaluate(() => {
+    const real = window.ARC.tone;
+    window.__tones = 0;
+    window.ARC.tone = (...args) => {
+      window.__tones++;
+      return real(...args);
+    };
+  });
+  return () => page.evaluate(() => window.__tones);
+}

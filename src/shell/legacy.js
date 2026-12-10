@@ -66,3 +66,12 @@ export const legacyKit = {
   haptic: (pattern) => window.ARC.buzz(pattern),
   fx: { confetti: () => window.ARC.confetti() },
 };
+
+/** Settings still live in the old core's settings object, so there is one owner and one saved record. */
+export const legacySettings = {
+  get: (key, fallback) => window.ARC.S[key] ?? fallback,
+  set(key, value) {
+    window.ARC.S[key] = value;
+    window.ARC.save();
+  },
+};
