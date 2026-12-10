@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "A library of classic games in one HTML file. No install, no account, no network.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node build/build.mjs",

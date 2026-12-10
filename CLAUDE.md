@@ -4,6 +4,8 @@ A library of classic games that ships as **one HTML file**. Someone downloads it
 
 Read `README.md` for the pitch, `docs/Offline Arcade Project Plan.docx` for phases and budgets, and [issue #1](https://github.com/cmb03/offline-arcade/issues/1) for the game backlog.
 
+**Licence.** The code is MIT (`LICENSE`, and `"license"` in `package.json`). The two embedded fonts are under the SIL Open Font License; their texts are in `docs/licenses`. Line endings are LF in every checkout (`.gitattributes`), so the same source gives the same bytes on any machine.
+
 ## Where things stand
 
 | Step | State |
