@@ -10,7 +10,7 @@ Read `README.md` for the pitch, `docs/Offline Arcade Project Plan.docx` for phas
 | --- | --- |
 | 1. Baseline tests against the original file | Done |
 | 2. Split into `src/` with a build that reproduces the file | Done |
-| 3. Shell and app contract; move all 7 games onto it | In progress, as a stack of small PRs. CB approved the plan on 6 December 2026. The draft contract is `docs/contract.md`. Moved so far: Four in a Row. |
+| 3. Shell and app contract; move all 7 games onto it | In progress, as a stack of small PRs. CB approved the plan on 6 December 2026. The draft contract is `docs/contract.md`. Moved so far: Four in a Row, Tic Tac Toe. |
 | 4. Saving, 5. Kits, 6. Factory tooling, 7. Games by wave | Not started |
 
 ## Layout
@@ -30,13 +30,13 @@ docs/            size report, contract draft, font licences, screenshots
 offline-arcade.html   the released file the README links to. Changes only at a release.
 ```
 
-Six games are still **fragments of the original file, not modules**. Three of them and the core share one script scope. `src/README.md` lists what is still tangled. Do not assume a game folder is self-contained unless it has an `index.js`.
+Five games are still **fragments of the original file, not modules**. Two of them (Air Hockey and Dominoes) and the core share one script scope. `src/README.md` lists what is still tangled. Do not assume a game folder is self-contained unless it has an `index.js`.
 
 The home screen is new code. It is drawn from each game's `meta.js` and opens the old games through one bridge file, `src/shell/legacy.js`. That is the only new file allowed to touch `window.ARC` or name an old game's elements. `src/shell/router.js` makes the phone's Back button step back inside the arcade.
 
-`src/shell/host.js` runs a game built on the app contract: it mounts it, hands it `ctx`, pauses it, and clears up after it. `src/shell/session.js` and `src/shell/screens.js` put the shell's own screens around it: the menu card, the top bar and the rules, all drawn from what the game declares. Four in a Row runs this way, and so do three fixture games in `tests/fixtures/games`. `docs/contract.md` says which parts of the contract are built.
+`src/shell/host.js` runs a game built on the app contract: it mounts it, hands it `ctx`, pauses it, and clears up after it. `src/shell/session.js` and `src/shell/screens.js` put the shell's own screens around it: the menu card, the top bar and the rules, all drawn from what the game declares. Four in a Row and Tic Tac Toe run this way, and so do three fixture games in `tests/fixtures/games`. `docs/contract.md` says which parts of the contract are built.
 
-**Moving a game** means: write `index.js` and a scoped `style.css`, make `engine.js` an import-free module with tests in `tests/engines.spec.js`, delete the old fragments and the game's row in `src/shell/legacy.js`, re-pin, and make its driver spread `tests/drivers/shell.js`. The smoke and Back assertions do not change. The old page-wide styles still reach into a moved game, so it must not reuse their class names (`.board`, `.cell`, `.frame`, `.win`); a test checks.
+**Moving a game** means: write `index.js` and a scoped `style.css`, make `engine.js` an import-free module with tests in `tests/engines.spec.js`, delete the old fragments and the game's row in `src/shell/legacy.js`, add its old setting names to the table there, take its name out of the old core, re-pin, and make its driver spread `tests/drivers/shell.js`. The smoke and Back assertions do not change. The old page-wide styles still reach into a moved game, so it must not reuse their class names (`.card`, `.ov`, `.tip` and others); a test checks.
 
 ## Hard constraints
 
@@ -96,12 +96,13 @@ The setup also builds a **test arcade**, `dist/test-arcade.html`: the real arcad
 | `tests/back.spec.js` | For every game, Back steps from play to the menu and then home, the on-screen buttons leave no stray history entries, and the game still works when the browser refuses history calls. Back closes the rules. A reload opens at home. Forward does not reopen a game. Back never shows a Dominoes hand. |
 | `tests/home.spec.js` | Each category chip and the 2-player filter show the right games, filters combine, an empty result offers a way back, a filter survives a visit to a game, and nothing draws behind the home screen. |
 | `tests/lifecycle.spec.js` | A game opened and closed leaves no timer, listener, frame request, observer, element or stylesheet behind: the fixture games, and each real game that has moved. It comes back as it was left. Timers and frames stop while the page is hidden. Keys reach it only while it runs. Its styles stay inside it. A game that throws is closed and the arcade carries on. |
-| `tests/shell.spec.js` | The shell's menu, top bar and rules, on the fixture games: the same three flows as the smoke test, a silent demo behind the menu, options drawn, passed and kept over a reload, a rule fixed at the start, the menu holding a game still, who sits in which seat, a game's own Rules button, the start notes, Undo, and Back. |
+| `tests/shell.spec.js` | The shell's menu, top bar and rules, on the fixture games: the same three flows as the smoke test, a silent demo behind the menu, options drawn, passed and kept over a reload, a rule fixed at the start, a demo that starts again when a rule changes, the menu holding a game still, who sits in which seat, a game's own Rules button, the start notes, Undo, and Back. |
 | `tests/four-in-a-row.spec.js` | Four in a Row beyond the smoke test: a win is found and counted, a tap starts the next game with the other player first, Undo takes back a win, and a game comes back after a trip home or a change of CPU level. |
-| `tests/engines.spec.js` | The rules of each moved game, imported into Node: lines of four, legal moves, and a computer player that takes a win and blocks one. |
+| `tests/tic-tac-toe.spec.js` | Tic Tac Toe beyond the smoke test: a win and a draw are counted, a demo keeps no score, a tap starts the next round with the other player first, Vanish fades and removes the oldest mark, Undo takes back a win and a vanished mark, and a round comes back after a trip home with the rules it started with. |
+| `tests/engines.spec.js` | The rules of each moved game, imported into Node: winning lines, legal moves, Vanish, a computer player that takes a win and blocks one, and an Unbeatable Tic Tac Toe that never loses to any line of play. |
 | `tests/offline.spec.js` | Zero requests with the network off, fonts load from the file, and a static scan finds no URL or network API. |
 | `tests/rules.spec.js` | Chess move generation matches published perft counts on five positions. Every generated Sudoku has exactly one solution, judged by an independent solver. |
-| `tests/persist.spec.js` | Settings and a Sudoku in progress survive a reload. A setting saved by the released file is still found after its game moves. The arcade still runs when storage throws. |
+| `tests/persist.spec.js` | Settings and a Sudoku in progress survive a reload. Settings saved by the released file are still found after their games move. The arcade still runs when storage throws. |
 | `tests/build.spec.js` | Legacy fragments match their pinned hashes, the build is repeatable, no trademarked game name is in it, every file in `src/` is used exactly once, sizes are inside their budgets, an unsafe bundle is refused, an old game gets no `load()`, bundled styles are minified, a game's styles are scoped, a moved game reuses no page-wide class name, and games pass the contract lint. |
 | `tests/packaging.spec.js` | Opening the arcade runs no game. A game's code runs when it is first opened, once. Checked on the fixture arcade with a canary, and the canary is shown to notice a game imported up front. Checked on the real file by asking the browser which code has run. |
 
@@ -111,7 +112,7 @@ Conventions:
 - **Never weaken or delete a test to make it pass.** If behaviour is meant to change, say so in the PR and change the expectation in the same commit.
 - **No fixed sleeps.** Wait on a condition with `expect(...)` or `expect.poll(...)`.
 - **Prove a new test can fail.** Break the thing it guards in a scratch copy and run it with `ARCADE_FILE`.
-- The file exposes `window.__chessPerft`, `__chessFen`, `__chessLoad` and `__sudoku` for the rules tests. They leave the shipped file in step 3, when engines become modules that tests import directly, as Four in a Row's already is.
+- The file exposes `window.__chessPerft`, `__chessFen`, `__chessLoad` and `__sudoku` for the rules tests. They leave the shipped file in step 3, when engines become modules that tests import directly, as the moved games' already are.
 
 ## Phone checks
 

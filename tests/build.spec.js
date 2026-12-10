@@ -151,7 +151,7 @@ test("a game's stylesheet is scoped to the game", async () => {
 
 test('a moved game shares no class name with the page-wide styles, apart from the shared score and status look', async () => {
   // Scoping stops a game's styles getting out. It cannot stop a page-wide
-  // rule getting in: the old ".board" once stretched a new game's board.
+  // rule getting in: an old ".board" rule once stretched a new game's board.
   // Until the old styles are gone, a moved game picks names they do not use.
   const SHARED = ['tt-score', 'tt-stat', 'sc', 'on', 'hint'];
   const { parts, bundled } = await build();
@@ -166,7 +166,7 @@ test('a moved game shares no class name with the page-wide styles, apart from th
   // The old styles, and the shell's own. The home screen's all sit under #home, where no game is.
   const pageWide = new Set(styles.filter((file) => !ofGames.includes(file) && file !== 'shell/home.css').flatMap(classes));
   expect(ofGames.length).toBeGreaterThan(0);
-  expect(pageWide.has('board')).toBe(true); // the scan does read the old styles
+  expect(pageWide.has('card')).toBe(true); // the scan does read the old styles
   for (const file of ofGames) {
     expect(classes(file).filter((name) => pageWide.has(name) && !SHARED.includes(name)), file).toEqual([]);
   }

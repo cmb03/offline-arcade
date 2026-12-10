@@ -1,14 +1,14 @@
 {
   "core/arc.js": "0696bbda401a3bc6556570346dd09d1c491c1735c609ce304aad82d52a2e1da6",
-  "core/audio.js": "182c2e8bb90f7918f59764782ad5e9cf855402ac9a81071ded953ed5d8dddb77",
+  "core/audio.js": "ee3c2ca8c13a060f313343c7c8600a8ba158404b05dbf9d6d157867599416fef",
   "core/base.css": "9a6d606e131f68862a5b79e18fbae1f5f2254a34bd74412203f12c13b560232d",
   "core/boot.js": "9c9a010aa97d3c5cdf2388742aa533700c8b78a815bdfbe07ff916f9e821a313",
   "core/dom.js": "46140d6110d23897828a0b9cd65b5402275a5beda754a931287db8c4ad563449",
   "core/fx.js": "bb4357d06e12c6a732e04006247c6e7cd3b5b023cfb710a49ec6736788e86ca1",
-  "core/hud.css": "004ca555860b5a7f71822245343b6d041292d0e7274c07ff143b03b3c683d0b3",
+  "core/hud.css": "e7f6b7d5dc02327be6771c1edd56e54e0aeedd0dc0e314623d124bf19cfdf632",
   "core/palette.js": "d717e2b5822c76c5da10f71a19b87e30d678aebecbf26b123abcf11665ac9b2b",
-  "core/settings.js": "f4ff695706698462c73ae9c51a789912b22ae8327c2e5aa6eab75742a9110078",
-  "core/ui.js": "432fc198ab44b47c20c64fb5d5b31509c64e15470312bd623270122ba4491728",
+  "core/settings.js": "b29b7d39a4bdbec6d05798a041eda925e0f4119119f53f066b51a099a0b6e72f",
+  "core/ui.js": "8cbf7a33e3bf1d571781488d5fd803cfbcbcafda1e16863769db25a2ddc9a7ce",
   "fonts/Bungee.woff2": "126eec706b7931682dbcf6c6efc274132c603f181fbf912678e6cfeb341e721b",
   "fonts/Rubik.woff2": "691cd1d9b4c0cdf31a1dcf04259c86f92c85e69f6622abab7964d81e36890691",
   "fonts/fonts.css": "d9852d47d88ad4af6c187b82f80f1c1bb7e701d1229fa6c46089e767095ea77a",
@@ -33,8 +33,5 @@
   "games/sudoku/game.js": "ef5be9c21debdda6bbb64ef904f68416a3d9d5ba26491bb2e4aae9c4325729e4",
   "games/sudoku/markup.html": "ddedc0cb13a0f40ccdd08d30b756c802b73ae5c064aa301e62ed0f3fb50dc6b7",
   "games/sudoku/style.css": "3bb5176d6a6662ed5f39b8a0790a42d5a2636ccaa0855cc704d9120b0be3ee64",
-  "games/tic-tac-toe/game.js": "41eaeabd5a265c34a1f36c6658a3a12cdf394df00bf9d75c05981db9ecb13f7d",
-  "games/tic-tac-toe/markup.html": "964678d9655f5cd3a1899738cdcf0102e5946fa4cf821c9c91cbef51f9a4e2f0",
-  "games/tic-tac-toe/style.css": "e5e28f363812a4d6e2f3adf630542f34ccc13a2c36bef2701ac7f73803490da4",
-  "index.html": "c9b2e773c2394ba8e50eb0a81bf01a29bbacadeb0c6e6f85645d0ffbc30b061b"
+  "index.html": "8b9bd3eecd05d99dda5abe3bab3c56de2aaf3be5af921c3431860628f10a9c31"
 }

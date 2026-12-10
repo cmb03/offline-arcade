@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { LINES, choose, drop, lineAt, undrop } from '../src/games/four-in-a-row/engine.js';
+import * as ticTacToe from '../src/games/tic-tac-toe/engine.js';
 
 const games = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'games');
 
@@ -104,5 +105,91 @@ test.describe('Four in a Row', () => {
       expect(moves).toBeGreaterThanOrEqual(7);
       expect(at.heights.reduce((a, b) => a + b)).toBe(moves);
     }
+  });
+});
+
+test.describe('Tic Tac Toe', () => {
+  const { LINES: THREES, choose: pick, other, play, start, winner } = ticTacToe;
+
+  /** A position from a picture of nine squares, "X", "O" or ".", with the marks put down in reading order. */
+  const position = (picture) => {
+    const board = picture.replace(/\s/g, '').split('').map((ch) => (ch === '.' ? '' : ch));
+    const held = (mark) => board.flatMap((v, i) => (v === mark ? [i] : []));
+    return { board, queue: { X: held('X'), O: held('O') } };
+  };
+
+  test('the engine imports nothing', () => {
+    expect(fs.readFileSync(path.join(games, 'tic-tac-toe', 'engine.js'), 'utf8')).not.toMatch(/^\s*import\b|\bimport\s*\(/m);
+  });
+
+  test('three in a line wins: three rows, three columns, two diagonals', () => {
+    expect(THREES).toHaveLength(8);
+    for (const line of THREES) {
+      const board = Array(9).fill('');
+      for (const square of line) board[square] = 'O';
+      expect(winner(board)).toEqual({ mark: 'O', line });
+    }
+    expect(winner(position('XXO OOX XOX').board)).toBeNull();
+    expect(winner(position('XX. ... ...').board)).toBeNull();
+  });
+
+  test('a mark goes down without changing the position it was played on', () => {
+    const before = position('X.. .O. ...');
+    const copy = JSON.stringify(before);
+    const after = play(before, 8, 'X', false);
+    expect(after.board.join('')).toBe('XOX');
+    expect(after.queue).toEqual({ X: [0, 8], O: [4] });
+    expect(after.gone).toBe(-1);
+    expect(JSON.stringify(before)).toBe(copy);
+  });
+
+  test('Vanish: a fourth mark takes the oldest one off, and a line that needs it is not a win', () => {
+    // X holds 0, 1 and 5, oldest first. Square 2 would make the top row, but 0 goes as it lands.
+    const before = { board: ['X', 'X', '', 'O', 'O', 'X', '', '', 'O'], queue: { X: [0, 1, 5], O: [3, 4, 8] } };
+    const after = play(before, 2, 'X', true);
+    expect(after.gone).toBe(0);
+    expect(after.board[0]).toBe('');
+    expect(after.queue.X).toEqual([1, 5, 2]);
+    expect(winner(after.board)).toBeNull();
+    // Without Vanish the same move wins.
+    expect(winner(play(before, 2, 'X', false).board)).toEqual({ mark: 'X', line: [0, 1, 2] });
+  });
+
+  test('Smart and Unbeatable take a win, and block one when they cannot win', () => {
+    // Smart rolls a dice for the moves that are not forced, so ask it many times.
+    for (let n = 0; n < 40; n++) {
+      const level = 1 + (n % 2);
+      const vanish = n % 4 > 1;
+      expect(pick(position('OO. X.. X..'), 'O', level, vanish)).toBe(2);
+      expect(pick(position('XX. O.. ...'), 'O', level, vanish)).toBe(2);
+    }
+  });
+
+  test('every level plays an empty square', () => {
+    for (let game = 0; game < 60; game++) {
+      const vanish = game % 2 === 1;
+      let at = start();
+      let mark = 'X';
+      for (let moves = 0; moves < 30 && !winner(at.board) && at.board.includes(''); moves++, mark = other(mark)) {
+        const square = pick(at, mark, game % 3, vanish);
+        expect(at.board[square], `square ${square} is empty`).toBe('');
+        at = play(at, square, mark, vanish);
+      }
+    }
+  });
+
+  test('Unbeatable never loses, whoever starts and whatever the other player does', () => {
+    // Try every move the other player could ever make. The computer is O.
+    let games = 0;
+    const explore = (at, mark) => {
+      const won = winner(at.board);
+      if (won) expect(won.mark, at.board.map((v) => v || '.').join('')).toBe('O');
+      if (won || !at.board.includes('')) return void games++;
+      if (mark === 'O') return explore(play(at, pick(at, 'O', 2, false), 'O', false), 'X');
+      at.board.forEach((v, square) => v || explore(play(at, square, 'X', false), 'O'));
+    };
+    explore(start(), 'X');
+    explore(start(), 'O');
+    expect(games).toBeGreaterThan(100);
   });
 });

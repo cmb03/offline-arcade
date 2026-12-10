@@ -93,10 +93,12 @@ async function watchCode(page) {
       for (const text of texts) {
         const at = scriptSource.indexOf(text);
         if (at < 0) continue;
-        // The smallest counted stretch of code around the text says whether it ran.
+        // The smallest counted stretch of code around the text says whether it
+        // ran. After the first call the browser lists only code that has run
+        // since, so no stretch at all means it has not.
         const around = script.functions.flatMap((fn) => fn.ranges).filter((range) => range.startOffset <= at && at < range.endOffset);
         around.sort((a, b) => a.endOffset - a.startOffset - (b.endOffset - b.startOffset));
-        counts[text] = around[0].count;
+        counts[text] = around[0]?.count ?? 0;
       }
     }
     return texts.map((text) => counts[text]);

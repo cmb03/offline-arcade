@@ -6,21 +6,25 @@ import fourInARow from './drivers/four-in-a-row.js';
 
 test('settings survive a reload', async ({ page, arcade, press }) => {
   await press(ticTacToe.tile);
-  const unbeatable = page.locator('#tl button[data-v="2"]');
+  const unbeatable = page.locator(ticTacToe.option('level', 2));
   await expect(unbeatable).not.toHaveClass(/\bon\b/);
   await press(unbeatable);
   await expect(unbeatable).toHaveClass(/\bon\b/);
 
   await page.reload();
   await press(ticTacToe.tile);
-  await expect(page.locator('#tl button[data-v="2"]')).toHaveClass(/\bon\b/);
+  await expect(page.locator(ticTacToe.option('level', 2))).toHaveClass(/\bon\b/);
 });
 
 test('a CPU level saved by an earlier file is still the one chosen', async ({ page, arcade, press }) => {
-  // The released file keeps the Four in a Row level under a short name of
-  // its own. A newer file must find it there, and keep the next choice too.
-  await page.evaluate(() => localStorage.setItem('tth-set', JSON.stringify({ c4l: 2 })));
+  // The released file keeps each game's options under short names of its
+  // own. A newer file must find them there, and keep the next choice too.
+  await page.evaluate(() => localStorage.setItem('tth-set', JSON.stringify({ c4l: 2, tl: 0, tv: 1 })));
   await page.reload();
+  await press(ticTacToe.tile);
+  await expect(page.locator(ticTacToe.option('level', 0))).toHaveClass(/\bon\b/);
+  await expect(page.locator(ticTacToe.option('vanish', 1))).toHaveClass(/\bon\b/);
+  await press(ticTacToe.home);
   await press(fourInARow.tile);
   await expect(page.locator(fourInARow.option('level', 2))).toHaveClass(/\bon\b/);
   await press(fourInARow.option('level', 0));
@@ -58,9 +62,9 @@ test('the arcade still works when storage is unavailable', async ({ page, press 
   });
   await page.goto(ARCADE_URL);
   await press(ticTacToe.tile);
-  await press('#tl button[data-v="2"]');
-  await press('#tgo1');
-  await press('#board .cell[data-i="4"]');
-  await expect(page.locator('#board .cell[data-i="4"]')).toHaveAttribute('data-v', 'X');
+  await press(ticTacToe.option('level', 2));
+  await press(ticTacToe.start[1]);
+  await press(ticTacToe.square(4));
+  expect((await ticTacToe.position(page))[4]).toBe('X');
   expect(errors).toEqual([]);
 });
