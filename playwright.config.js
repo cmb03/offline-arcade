@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
+const NO_BROWSER = /(build|engines)\.spec/;
+
 // Two input styles, because the arcade is touch first but must also work with a mouse.
 export default defineConfig({
   testDir: 'tests',
@@ -11,15 +13,16 @@ export default defineConfig({
   projects: [
     {
       name: 'phone',
-      testIgnore: /build\.spec/,
+      testIgnore: NO_BROWSER,
       use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
     },
     {
       name: 'desktop',
-      testIgnore: /build\.spec/,
+      testIgnore: NO_BROWSER,
       use: { viewport: { width: 1280, height: 800 } },
     },
-    // Checks on the build script itself. No browser needed, so they run once.
-    { name: 'build', testMatch: /build\.spec/ },
+    // Checks that need no browser, so they run once: the build script, and the
+    // games' rules, which Node imports straight from src/.
+    { name: 'node', testMatch: NO_BROWSER },
   ],
 });

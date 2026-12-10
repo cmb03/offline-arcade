@@ -15,7 +15,6 @@ const OLD = {
   checkers: { menu: 'ckmenu', home: 'ckHome', toMenu: 'ckMenuBtn', close: { ckrules: 'ckRulesOk', ckover: 'ckoMenu' } },
   chess: { menu: 'chmenu', home: 'chHome', toMenu: 'chMenuBtn', close: { chrules: 'chRulesOk', chpromo: 'chPromoX', chover: 'choMenu' } },
   dominoes: { menu: 'dmenu', home: 'dHome', toMenu: 'dMenuBtn', close: { dhelp: 'dHelpOk' } },
-  'four-in-a-row': { menu: 'c4menu', home: 'c4Home', toMenu: 'c4MenuBtn', close: { c4rules: 'c4RulesOk' } },
   sudoku: { menu: 'sdmenu', home: 'sdHome', toMenu: 'sdMenuBtn', close: { sdrules: 'sdRulesOk', sdover: 'sdoMenu' } },
   'tic-tac-toe': { menu: 'tmenu', home: 'tHome', toMenu: 'tMenuBtn', close: {} },
 };
@@ -67,11 +66,18 @@ export const legacyKit = {
   fx: { confetti: () => window.ARC.confetti() },
 };
 
+// Options the old games saved under short names of their own. A game that
+// has moved onto the contract keeps its setting under the old name, so
+// nobody's CPU level resets. When the shell gets its own storage, in step 4,
+// this table says where to find what people saved with an earlier file.
+const OLD_KEYS = { 'four-in-a-row.level': 'c4l' };
+const stored = (key) => OLD_KEYS[key] ?? key;
+
 /** Settings still live in the old core's settings object, so there is one owner and one saved record. */
 export const legacySettings = {
-  get: (key, fallback) => window.ARC.S[key] ?? fallback,
+  get: (key, fallback) => window.ARC.S[stored(key)] ?? fallback,
   set(key, value) {
-    window.ARC.S[key] = value;
+    window.ARC.S[stored(key)] = value;
     window.ARC.save();
   },
 };

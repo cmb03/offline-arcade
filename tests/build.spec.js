@@ -149,6 +149,29 @@ test("a game's stylesheet is scoped to the game", async () => {
   expect(() => scopeCss('@keyframes pop { from { opacity: 0 } }', 'dots')).toThrow(/must be named "dots-pop"/);
 });
 
+test('a moved game shares no class name with the page-wide styles, apart from the shared score and status look', async () => {
+  // Scoping stops a game's styles getting out. It cannot stop a page-wide
+  // rule getting in: the old ".board" once stretched a new game's board.
+  // Until the old styles are gone, a moved game picks names they do not use.
+  const SHARED = ['tt-score', 'tt-stat', 'sc', 'on', 'hint'];
+  const { parts, bundled } = await build();
+  const classes = (file) => {
+    let css = fs.readFileSync(path.join(root, 'src', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    // Empty every block, innermost first, so only selectors are left.
+    for (let before; before !== css; ) [before, css] = [css, css.replace(/\{[^{}]*\}/g, ';')];
+    return [...css.matchAll(/\.([a-zA-Z_][\w-]*)/g)].map((match) => match[1]);
+  };
+  const styles = [...parts.keys()].filter((file) => file.endsWith('.css'));
+  const ofGames = styles.filter((file) => bundled.has(file) && file.startsWith('games/'));
+  // The old styles, and the shell's own. The home screen's all sit under #home, where no game is.
+  const pageWide = new Set(styles.filter((file) => !ofGames.includes(file) && file !== 'shell/home.css').flatMap(classes));
+  expect(ofGames.length).toBeGreaterThan(0);
+  expect(pageWide.has('board')).toBe(true); // the scan does read the old styles
+  for (const file of ofGames) {
+    expect(classes(file).filter((name) => pageWide.has(name) && !SHARED.includes(name)), file).toEqual([]);
+  }
+});
+
 test('extra game folders join the arcade, and two games cannot share an id', async () => {
   const fixtures = path.join(root, 'tests', 'fixtures', 'games');
   const { parts } = await build({ extraGames: [fixtures] });

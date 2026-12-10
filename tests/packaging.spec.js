@@ -10,6 +10,8 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { build } from '../build/build.mjs';
+import { ARCADE_URL } from './support/arcade.js';
+import { games } from './drivers/index.js';
 
 const fixture = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'arcade');
 
@@ -69,4 +71,53 @@ test('the canary notices a game that is imported up front', async ({ page }, tes
   // empty list, the canary has stopped working and the tests above prove nothing.
   await open(page, testInfo, 'eager.html');
   expect(await ran(page)).toEqual(['shared', 'alpha']);
+});
+
+// The same promise on the real arcade. There is no canary to read there, so
+// this asks the browser which code has run. A game's stylesheet is packed
+// with the game, inside the wrapper that runs when the game is first opened,
+// and it is easy to find in the file: it starts with the game's own class.
+const moved = games.filter((driver) => driver.root);
+
+/** Starts counting which code runs. Returns ran(text): how many times the code holding that text has run since the last call. */
+async function watchCode(page) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Debugger.enable');
+  await session.send('Profiler.enable');
+  await session.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
+  return async (texts) => {
+    const { result } = await session.send('Profiler.takePreciseCoverage');
+    const counts = {};
+    for (const script of result) {
+      const { scriptSource } = await session.send('Debugger.getScriptSource', { scriptId: script.scriptId }).catch(() => ({ scriptSource: '' }));
+      for (const text of texts) {
+        const at = scriptSource.indexOf(text);
+        if (at < 0) continue;
+        // The smallest counted stretch of code around the text says whether it ran.
+        const around = script.functions.flatMap((fn) => fn.ranges).filter((range) => range.startOffset <= at && at < range.endOffset);
+        around.sort((a, b) => a.endOffset - a.startOffset - (b.endOffset - b.startOffset));
+        counts[text] = around[0].count;
+      }
+    }
+    return texts.map((text) => counts[text]);
+  };
+}
+
+test('the real arcade runs no game until it is opened', async ({ page, hasTouch }) => {
+  expect(moved.length).toBeGreaterThan(0);
+  const marks = moved.map((game) => `${game.root}{`);
+  const ran = await watchCode(page);
+  await page.goto(ARCADE_URL);
+  await expect(page.locator('#home')).toBeVisible();
+  // Every game's code is in the file, and none of it has run.
+  expect(await ran(marks)).toEqual(marks.map(() => 0));
+
+  // Opening a game runs that game. This also shows the check can see code run.
+  for (const [i, game] of moved.entries()) {
+    await (hasTouch ? page.locator(game.tile).tap() : page.locator(game.tile).click());
+    await expect(page.locator(game.menu)).toBeVisible();
+    expect(await ran(marks)).toEqual(marks.map((_, j) => (j === i ? 1 : 0)));
+    await (hasTouch ? page.locator(game.home).tap() : page.locator(game.home).click());
+    await expect(page.locator('#home')).toBeVisible();
+  }
 });

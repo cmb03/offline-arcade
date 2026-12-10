@@ -5,7 +5,7 @@
 - **The lifecycle** (`meta.js`, `mount(ctx)`, the handle a game returns, and `ctx`) settles at the end of step 3, when all 7 games run on it.
 - **The engine API** (`engine.js`) settles at the end of step 5, with the `match` and `think` kits, before any new game is built.
 
-Until then, expect it to change. Each part below says whether it is built. No real game uses the lifecycle yet. Three fixture games in `tests/fixtures/games` do, and the tests run them inside the real shell, through the shell's own menu, top bar and rules.
+Until then, expect it to change. Each part below says whether it is built. One real game runs on the lifecycle so far: Four in a Row. Three fixture games in `tests/fixtures/games` do too, and the tests run them inside the real shell, through the shell's own menu, top bar and rules.
 
 The arcade is a small operating system. The **shell** owns everything shared. Each **game** is an app that plugs into the shell through this contract and knows nothing about the other games. **Kits** are optional libraries that carry what games have in common.
 
@@ -55,6 +55,9 @@ import css from './style.css';
 export default {
   css,                       // the game's stylesheet, added on mount and removed on unmount
   tagline: 'Drop four in a row to win.',   // under the name on the menu card; the blurb if left out
+  sides: [                   // what each seat is called when it is not "You" or "CPU"
+    { name: 'Blue', color: '#1f6fff' }, { name: 'Red', color: '#ff2d55' }
+  ],
   noun: 'puzzle',            // "New puzzle", "Resume puzzle"; 'game' if left out
   options: [                 // the shell draws the menu card from this
     { key: 'level',  label: 'CPU level', values: ['Easy', 'Medium', 'Hard'], def: 1, wide: true },
@@ -78,7 +81,9 @@ export default {
 
 **The menu card** has the same parts for every game: All games, the name, the tagline, Resume when there is a game to resume, the start buttons (1 Player and 2 Players, or one New button for a game for one), the options, the Sound switch, the tips, and How to play when there are rules. A demo of the game plays behind it, or the game the player left.
 
-**The top bar** has Menu, the name, and one more button: Undo if the game returns `undo`, otherwise Rules if it has rules. A game with both puts its own Rules button where it likes. (That needs `ctx.rules()`, which arrives with the first game that wants it.)
+**The top bar** has Menu, the name, and one more button: Undo if the game returns `undo`, otherwise Rules if it has rules. A game with both puts its own Rules button where it likes and calls `ctx.rules()` from it. Four in a Row's sits between the two scores.
+
+**The start notes** are the shell's. Every new game starts on the same two notes; a game does not play them.
 
 - An option marked `rule: true` changes the rules. It is fixed when a game starts and stored with the save. Other options (CPU level, showing mistakes) may change mid-game. A game never watches for that: when one changes behind the menu, the shell starts the game again from its own `save()` with the new options.
 - `undo()` takes back one step. `canUndo()` says whether there is one; the shell asks after every `changed()`.
@@ -87,8 +92,11 @@ export default {
 - `save()` is synchronous, returns plain JSON, and must be valid at any instant. In practice: change the state first, animate second.
 - The shell can tear a game down without the game's help. One game crashing must not take the arcade with it. An error thrown from `mount` or from any callback given to `ctx` closes that game and returns to the home screen.
 - A game builds its screen inside `ctx.root`, usually with `root.innerHTML`. It may use `document` to create elements and for nothing else.
+- Restart is still the game's own business for now: Four in a Row keeps its running score and starts the next game on a tap, as it always did. That moves to the shell with `end()`.
 
 **The stylesheet is scoped by the build.** Every rule is nested under `.g-<id>`, the class of `ctx.root`, so a game cannot restyle the shell or another game. Inside the file, `&` is the root element itself. Animation names are shared by the whole page, so each `@keyframes` name must start with `<id>-`; the build stops if one does not.
+
+Scoping keeps a game's styles in. It does not keep page-wide styles out. Until the old styles are deleted, a game must not use a class name they style (`.board`, `.cell`, `.frame`, `.win` and others); a build test checks every game's stylesheet against them. Five shared names are allowed on purpose, because they are the score chips, status line and hint every game has: `tt-score`, `sc`, `on`, `tt-stat`, `hint`. They become the `hud` kit in step 5.
 
 ### 3. `engine.js`: the rules (turn-based games)
 
@@ -126,7 +134,8 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 | Member | Purpose |
 | --- | --- |
 | `root` | The game's element. It and the game's stylesheet are added on mount and removed on unmount. |
-| `opts` | What the game was started with: each option's value by key (its position in `values`), `humans` (how many people are playing) and `demo`. |
+| `opts` | What the game was started with: each option's value by key (its position in `values`), `humans` (how many people are playing), `seats` and `demo`. |
+| `opts.seats` | Who is playing: one `{ kind, name, color }` per seat. `kind` is `'human'` or `'cpu'`. People take the first seats. One person among the seats is named "You", and a lone opponent "CPU". Otherwise a seat has the name of its side, from the game's `sides`. In a demo every seat is the computer. A game takes names and colours from here. It may still phrase a line for the one person playing ("Your turn"). |
 | `opts.demo` | True for the game that plays by itself behind the menu. The shell gives a demo no sound, no keys and no save. A game with nothing worth watching may simply show its start position. |
 | `saved` | The payload from an earlier `save()`, or null. Kept in memory for now; step 4 makes it last. |
 | `signal` | An AbortSignal that fires on unmount. |
@@ -137,14 +146,14 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 | `audio.tone(...)` | Web Audio. For now this is the old core's `tone`, so the Sound switch still works. |
 | `haptic(pattern)` | Vibration, where the phone allows it. |
 | `fx.confetti()` | Respects reduced motion. |
+| `rules()` | Opens the rules, for a game that places its own Rules button. The game is held while they are open. |
 | `changed()` | "The state moved." The shell takes a snapshot through `save()`. |
 
 **Planned.** Each arrives with the first game that needs it.
 
 | Member | Purpose | Arrives with |
 | --- | --- | --- |
-| `opts` in full | `{ seats: [{ kind, name, color, level }], first, seed, fixed, session, ...option values }`. Seat names and colours come from here. A game never hardcodes "You" or "CPU". | The first real game |
-| `rules()` | Opens the rules, for a game that places its own Rules button. | The first real game |
+| `opts` in full | `{ seats: [{ ..., level }], first, seed, fixed, session, ...option values }`. A level for each seat, who moves first, and the seed. | Step 5, with the `match` kit |
 | `clock` | Elapsed play time. The shell owns it, pauses it with the game and stores it with the save. | Sudoku |
 | `onBack(fn)` | Lets a game close its own dialog when the player presses Back. Return true if it handled it. | The first game with its own dialog |
 | `requestMenu()` | For a full-bleed game's own pause button. | Air Hockey |
@@ -183,12 +192,12 @@ A document does not hold a contract. These do:
 
 1. **A lint for `src/games/**`** (`npm run lint`, built). No `setTimeout`, `setInterval`, `requestAnimationFrame`, `addEventListener`, `ResizeObserver` or other observers, `localStorage` or other storage, `fetch` or other network calls, `Worker`, `window` or `globalThis`, no `let` at the top of a file, and no import from outside the game's own folder or `src/kits`. `document` is allowed, for creating elements. Still to come: `Math.random` banned in `engine.js`, when seeds arrive in step 5.
 2. **One generic test for every game in the registry**, with no per-game code:
-   - mount, play scripted moves, unmount, then assert zero timers, listeners, frame callbacks, observers, workers, elements and stylesheets left behind (built for the fixture games in `tests/lifecycle.spec.js`; each real game joins as it moves);
+   - mount, play scripted moves, unmount, then assert zero timers, listeners, frame callbacks, observers, workers, elements and stylesheets left behind (built in `tests/lifecycle.spec.js` for the fixture games and for every real game whose driver says it has moved);
    - the same seed and the same moves give the same state;
    - save, unmount, mount from the save gives the same payload;
    - random legal moves through `apply` never throw and always reach a result.
-3. **A canary test** that the home screen has run no game code (built for a fixture arcade in `tests/packaging.spec.js`; checked on the real file when the first real game moves).
-4. **An engine isolation test**: each engine function's text is evaluated in an empty context, so a hidden outside reference fails in CI and not on a phone.
+3. **A canary test** that the home screen has run no game code (built in `tests/packaging.spec.js`: with a canary on a fixture arcade, and on the real file by asking the browser which code has run, for every game that has moved).
+4. **An engine isolation test**: each engine function's text is evaluated in an empty context, so a hidden outside reference fails in CI and not on a phone. For now `tests/engines.spec.js` imports each moved engine into Node, where there is no page to reach for, and checks that it imports nothing.
 5. **Size budgets** per game and for the shell (built, in `build/budgets.mjs`), with the change posted to each pull request. A line for kits joins in step 5.
 
 ## Kits
@@ -225,7 +234,7 @@ The shell gains, at the same time: named sound cues, haptics, confetti, the pass
 | Game | Main work |
 | --- | --- |
 | Tic Tac Toe | Smallest. First onto the contract, to prove the shell. Vanish becomes a `rule` option. |
-| Four in a Row | Search reads live game state today; make it take the position. Budget by nodes. Stop restarting itself on a board tap. |
+| Four in a Row | **Moved.** The search takes the position, and the rewritten engine was checked against the old one on 494 positions. Still to come in step 5: a budget in nodes instead of a clock, a seed, and restart through the shell. |
 | Checkers | Must jump becomes a `rule` option, which also fixes the bug where toggling it discards a live game. Multi-jump is the test case for half-finished moves. |
 | Chess | Largest engine. Promotion uses `ui.choose`. Drop the `window.__chess*` hooks; perft imports the engine directly. Fix the captured-pieces tray after a promotion. |
 | Dominoes | First hidden-information game: `view`, `ui.pass`, and "waiting for hand-off" in the save. Rounds to a target score test the shell's running tally. |
