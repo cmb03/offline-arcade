@@ -11,6 +11,36 @@ const drop = async (press, ...columns) => {
   for (const col of columns) await press(game.column(col));
 };
 
+test('a win throws confetti that clears away and buzzes the phone, and a player who asks for less motion gets no confetti', async ({ page, arcade, press }) => {
+  // The phone's vibration, stood in for by a list of what it was asked to do.
+  await page.evaluate(() => {
+    window.__buzzes = [];
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (pattern) => window.__buzzes.push(JSON.stringify(pattern)) });
+  });
+  const buzzes = () => page.evaluate(() => window.__buzzes);
+  await press(game.tile);
+  await press(game.start[2]);
+  await drop(press, 0, 1, 0, 1, 0, 1);
+  expect(await buzzes()).toEqual(Array(6).fill('12'));
+  await expect(page.locator(game.confetti)).toHaveCount(0);
+  await drop(press, 0);
+  await expect(page.locator(game.status)).toHaveText('Blue wins!');
+  // A moment after the win, the phone buzzes and the confetti falls, together.
+  await expect.poll(async () => (await buzzes()).at(-1)).toBe('[40,40,80]');
+  expect(await page.locator(game.confetti).count()).toBeGreaterThan(0);
+  // It falls, and is gone.
+  await expect(page.locator(game.confetti)).toHaveCount(0);
+
+  // Red wins the next game, for a player whose phone asks for less motion.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await drop(press, 3);
+  await drop(press, 0, 1, 0, 1, 0, 1, 0);
+  await expect(page.locator(game.status)).toHaveText('Red wins!');
+  await expect.poll(async () => (await buzzes()).length).toBe(16);
+  expect((await buzzes()).at(-1)).toBe('[40,40,80]');
+  expect(await page.locator(game.confetti).count()).toBe(0);
+});
+
 test('a demo plays behind the menu and keeps no score', async ({ page, arcade, press }) => {
   await press(game.tile);
   await expect.poll(async () => count(await game.position(page), '-')).toBeLessThan(42);

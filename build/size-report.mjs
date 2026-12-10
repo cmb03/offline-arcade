@@ -27,11 +27,11 @@ function kind(file) {
 
 /**
  * Sorts a build's parts into the lines the budgets are written against:
- * the fonts, each game, and everything else (core, shell, page skeleton and
- * bundler overhead), which is the shell's share.
+ * the fonts, each game, and everything else (the shell, the page skeleton
+ * and bundler overhead), which is the shell's share.
  */
 export function groupSizes(parts) {
-  const groups = new Map([['Fonts', 0], ['Core', 0]]);
+  const groups = new Map([['Fonts', 0], ['Shell', 0]]);
   const games = new Map();
   for (const [file, bytes] of parts) {
     const [top, id] = file.split('/');
@@ -41,7 +41,7 @@ export function groupSizes(parts) {
       row.total += bytes;
       games.set(id, row);
     } else {
-      const group = top === 'fonts' ? 'Fonts' : 'Core';
+      const group = top === 'fonts' ? 'Fonts' : 'Shell';
       groups.set(group, groups.get(group) + bytes);
     }
   }
@@ -77,7 +77,7 @@ ${table(['Part', 'Bytes', 'Share'], overall)}
 
 ${table(['Game', 'Home tile', 'Style', 'Markup', 'Engine', 'Other script', 'Total'], perGame)}
 
-Every game is on the app contract, so each figure is exact. "Other script" is a game's \`index.js\`, and "Markup" is nothing, because each game builds its own screen. "Core" is the shell's share: the new shell, the old shared code, the page skeleton and bundler overhead.
+Every game is on the app contract, so each figure is exact. "Other script" is a game's \`index.js\`, and "Markup" is nothing, because each game builds its own screen. "Shell" is everything that is not a font or a game: the home screen, the screens around a game, settings, sound, the page-wide styles, the page skeleton and bundler overhead.
 `;
 }
 

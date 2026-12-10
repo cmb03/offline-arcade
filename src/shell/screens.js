@@ -1,6 +1,6 @@
 // The screens the shell draws around every game: the menu card, the top bar,
 // the rules, the result card, the Paused card, the card for passing the phone and the chooser. A game describes them (options, tips, rules); it does not
-// build them. They use the shared look in src/core until the old core goes.
+// build them. They are drawn with the page-wide look in page.css.
 
 const UNDO =
   '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L1.5 6.5 5 10M2 6.5h7a4.5 4.5 0 010 9H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';

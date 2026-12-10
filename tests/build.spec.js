@@ -8,24 +8,22 @@ import { test, expect } from '@playwright/test';
 import { build, discoverGames, scopeCss, GLUE } from '../build/build.mjs';
 import { groupSizes } from '../build/size-report.mjs';
 import { BUDGET } from '../build/budgets.mjs';
-import { fragmentHashes, pinned } from '../build/pin.mjs';
 import { contractFiles, lintFiles, lintText } from '../build/lint.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = path.join(root, 'tests', 'fixtures', 'arcade');
 
-test('legacy fragments change only on purpose', async () => {
-  // src/ began as the original hand-written file cut along its seams, and the
-  // first build reproduced that file byte for byte (203,944 bytes, SHA-256
-  // 04a4744dbb430afc583376d389b0cd089cef83c23ccaf2ceffbc6b898fa14459).
-  // That byte-for-byte guard retired when shared helpers were lifted out of
-  // the game files. This one replaces it: every fragment is pinned by hash,
-  // so old code cannot change by accident. To change one on purpose, run
-  // `npm run pin -- --write` and commit the list with the change.
-  // Files that come in through a bundle are new code and are not pinned.
-  const now = await fragmentHashes();
-  expect(now).toEqual(pinned());
-  expect(Object.keys(now).filter((file) => file.startsWith('shell/') || file.endsWith('/meta.js'))).toEqual([]);
+test('nothing of the original core is left: one script, all of it bundled', async () => {
+  // The arcade began as one hand-written file, and its shared code lived on
+  // as fragments placed into the page as they stood, behind window.ARC. All
+  // of that is gone. Every script now comes in through the bundle, and the
+  // only text placed as it stands is the page skeleton and the fonts.
+  const { html, parts, bundled } = await build();
+  expect(html.match(/<script/g)).toHaveLength(1);
+  expect(html).not.toMatch(/\bARC\b/);
+  const scripts = [...parts.keys()].filter((file) => file.endsWith('.js'));
+  expect(scripts.filter((file) => !bundled.has(file))).toEqual([]);
+  expect([...parts.keys()].filter((file) => file !== GLUE && !bundled.has(file)).sort()).toEqual(['fonts/Bungee.woff2', 'fonts/Rubik.woff2', 'fonts/fonts.css', 'index.html']);
 });
 
 test('the build uses generic game names only', async () => {
@@ -57,7 +55,7 @@ test('sizes stay inside their budgets', async () => {
   const { html, parts } = await build();
   const { groups, games } = groupSizes(parts);
   expect(Buffer.byteLength(html), 'the whole file').toBeLessThanOrEqual(BUDGET.total);
-  expect(groups.get('Core'), 'the shell: everything that is not a font or a game').toBeLessThanOrEqual(BUDGET.shell);
+  expect(groups.get('Shell'), 'the shell: everything that is not a font or a game').toBeLessThanOrEqual(BUDGET.shell);
   for (const [id, sizes] of games) {
     expect(sizes.total, `the game ${id}`).toBeLessThanOrEqual(BUDGET.games[id] ?? BUDGET.game);
   }
@@ -111,19 +109,23 @@ async function runTemp(files) {
   }
 }
 
-test('a game with no index.js is an old game and gets no load()', async () => {
-  // Until every game has moved onto the contract, the shell opens old games
-  // through its bridge. The build tells the two kinds apart by folder.
+test('a game with no index.js is refused', async () => {
+  // Every game runs on the app contract. A folder with a meta.js and no
+  // index.js would show a tile that opens nothing, so the build stops.
   const world = await runTemp({
     'main.js': "import { games } from 'arcade:games';\nglobalThis.games = games.map((game) => [game.meta.id, typeof game.load]);",
     'games/moved/meta.js': "export default { id: 'moved' };",
     'games/moved/index.js': 'export default {};',
-    'games/old/meta.js': "export default { id: 'old' };",
   });
-  expect(JSON.parse(JSON.stringify(world.games))).toEqual([
-    ['moved', 'function'],
-    ['old', 'undefined'],
-  ]);
+  expect(JSON.parse(JSON.stringify(world.games))).toEqual([['moved', 'function']]);
+  await expect(
+    runTemp({
+      'main.js': "import { games } from 'arcade:games';\nglobalThis.games = games;",
+      'games/moved/meta.js': "export default { id: 'moved' };",
+      'games/moved/index.js': 'export default {};',
+      'games/old/meta.js': "export default { id: 'old' };",
+    }),
+  ).rejects.toThrow(/games\/old: has a meta.js but no index.js/);
 });
 
 test('a bundled stylesheet is minified, and an icon arrives as text', async () => {
@@ -149,10 +151,10 @@ test("a game's stylesheet is scoped to the game", async () => {
   expect(() => scopeCss('@keyframes pop { from { opacity: 0 } }', 'dots')).toThrow(/must be named "dots-pop"/);
 });
 
-test('a moved game shares no class name with the page-wide styles, apart from the shared score and status look', async () => {
+test('a game shares no class name with the page-wide styles, apart from the shared score and status look', async () => {
   // Scoping stops a game's styles getting out. It cannot stop a page-wide
   // rule getting in: an old ".board" rule once stretched a new game's board.
-  // Until the old styles are gone, a moved game picks names they do not use.
+  // So a game picks names the page-wide styles do not use.
   const SHARED = ['tt-score', 'tt-stat', 'sc', 'on', 'hint'];
   const { parts, bundled } = await build();
   const classes = (file) => {
@@ -163,10 +165,10 @@ test('a moved game shares no class name with the page-wide styles, apart from th
   };
   const styles = [...parts.keys()].filter((file) => file.endsWith('.css'));
   const ofGames = styles.filter((file) => bundled.has(file) && file.startsWith('games/'));
-  // The old styles, and the shell's own. The home screen's all sit under #home, where no game is.
+  // The page-wide styles and the shell's own. The home screen's all sit under #home, where no game is.
   const pageWide = new Set(styles.filter((file) => !ofGames.includes(file) && file !== 'shell/home.css').flatMap(classes));
   expect(ofGames.length).toBeGreaterThan(0);
-  expect(pageWide.has('card')).toBe(true); // the scan does read the old styles
+  expect(pageWide.has('card')).toBe(true); // the scan does read the page-wide styles
   for (const file of ofGames) {
     expect(classes(file).filter((name) => pageWide.has(name) && !SHARED.includes(name)), file).toEqual([]);
   }
@@ -200,7 +202,7 @@ test('games keep to the contract: timers, listeners, storage and the network go 
   expect(found('window.score = 3;')).toEqual(['window']);
   expect(found('new Worker(url);')).toEqual(['Worker']);
   expect(found('let score = 0;\nexport default {};')).toEqual(['let']);
-  expect(found("import { tone } from '../../shell/legacy.js';")).toEqual(['../../shell/legacy.js']);
+  expect(found("import { tone } from '../../shell/kit.js';")).toEqual(['../../shell/kit.js']);
   expect(found("import other from '../chess/engine.js';")).toEqual(['../chess/engine.js']);
   expect(found("import css from './style.css';\nimport { grid } from '../../kits/grid.js';\n// setTimeout is not used here\n/* nor is\n   window */\nexport default { mount(ctx) { let n = 0; ctx.time.after(9, () => n++); } };")).toEqual([]);
 });

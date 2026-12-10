@@ -3,6 +3,7 @@
 import { test as base, expect } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { steadyReloads } from './storage.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -14,6 +15,12 @@ export const ARCADE_FILE = path.resolve(root, process.env.ARCADE_FILE ?? 'dist/o
 export const ARCADE_URL = pathToFileURL(ARCADE_FILE).href;
 
 export const test = base.extend({
+  /** The page, with reloads guarded against a browser fault (see storage.js). */
+  page: async ({ page }, use, testInfo) => {
+    steadyReloads(page, testInfo);
+    await use(page);
+  },
+
   /** Opens the arcade and collects errors. The test fails if any were logged. */
   arcade: async ({ page }, use) => {
     const problems = [];

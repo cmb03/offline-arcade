@@ -1,6 +1,6 @@
 /* Dominoes. The build nests every rule here under the game's own element,
    which "&" stands for. The score chips, the status line and the hint use
-   the shared look in src/core. */
+   the page-wide look in src/shell/page.css. */
 & {
   flex: 1;
   display: flex;

@@ -36,6 +36,7 @@ export default {
       cells[i] = who;
       moves.push(i);
       ctx.audio.tone(440, 0.05);
+      root.dataset.asked = Number(root.dataset.asked ?? 0) + 1; // how many notes it asked for
       render();
       ctx.changed();
       if (cells.includes(0)) return;

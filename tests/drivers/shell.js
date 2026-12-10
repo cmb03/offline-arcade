@@ -8,6 +8,8 @@ export default {
   resume: '.app-menu [data-act="resume"]',
   home: '.app-menu [data-act="home"]',
   rules: { open: '.app-menu [data-act="rules"]', overlay: '.app-rules', close: '.app-rules [data-act="ok"]' },
+  /** The bits of confetti falling now. */
+  confetti: '#conf i',
   /** The card the shell shows when a game says it is over. */
   result: {
     card: '.app-result',

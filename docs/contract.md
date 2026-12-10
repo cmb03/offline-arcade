@@ -1,11 +1,11 @@
-# The app contract (draft)
+# The app contract
 
-**Status: draft, partly built.** CB approved the step 3 plan on 6 December 2026. The contract settles in two parts:
+**Status: the lifecycle is settled; the engine API is still a draft.** CB approved the step 3 plan on 6 December 2026. The contract settles in two parts:
 
-- **The lifecycle** (`meta.js`, `mount(ctx)`, the handle a game returns, and `ctx`) settles at the end of step 3, when all 7 games run on it.
-- **The engine API** (`engine.js`) settles at the end of step 5, with the `match` and `think` kits, before any new game is built.
+- **The lifecycle** (`meta.js`, `mount(ctx)`, the handle a game returns, and `ctx`) settled at the end of step 3, when all 7 games ran on it and the old core was deleted. What is marked built below is settled. What is marked planned is added later, without changing what is built.
+- **The engine API** (`engine.js`) settles at the end of step 5, with the `match` and `think` kits, before any new game is built. Until then, expect it to change.
 
-Until then, expect it to change. Each part below says whether it is built. All seven real games run on the lifecycle: Four in a Row, Tic Tac Toe, Sudoku, Dominoes, Air Hockey, Checkers and Chess. Four fixture games in `tests/fixtures/games` do too, and the tests run them inside the real shell, through the shell's own menu, top bar, rules and cards.
+Each part below says whether it is built. All seven real games run on the lifecycle: Four in a Row, Tic Tac Toe, Sudoku, Dominoes, Air Hockey, Checkers and Chess. Four fixture games in `tests/fixtures/games` do too, and the tests run them inside the real shell, through the shell's own menu, top bar, rules and cards.
 
 The arcade is a small operating system. The **shell** owns everything shared. Each **game** is an app that plugs into the shell through this contract and knows nothing about the other games. **Kits** are optional libraries that carry what games have in common.
 
@@ -13,7 +13,7 @@ The test of the design: adding game 20 takes one folder, zero edits to other gam
 
 ## Where this comes from
 
-Today the only contract is `window.ARC` in `src/core/arc.js`: a bag of helpers (`tone`, `buzz`, `confetti`, `seg`, `show`, settings) plus a list where a game registers three element ids. It has no lifecycle, no saving and no metadata. It does show what every game reaches for, and each of the 7 games re-implements the same flow around it: a menu card over a muted demo, a top bar, score chips, a status pill, a CPU that waits and then searches, undo back to the human's turn.
+Before step 3 the only contract was `window.ARC`, in the original file's shared code: a bag of helpers (`tone`, `buzz`, `confetti`, `seg`, `show`, settings) plus a list where a game registered three element ids. It had no lifecycle, no saving and no metadata. It did show what every game reaches for, and each of the 7 games re-implemented the same flow around it: a menu card over a muted demo, a top bar, score chips, a status pill, a CPU that waits and then searches, undo back to the human's turn.
 
 This draft keeps what the 7 games prove they need, adds the lifecycle the brief asks for, and adds only as much more as the planned arcade-wide features cannot work without.
 
@@ -154,7 +154,7 @@ A real-time game (Air Hockey, Snake) has no turn-based engine. It runs its own l
 | `time.after(ms, fn)`, `time.every(ms, fn)`, `time.frame(fn)` | Timers and the frame loop. `frame` gets the seconds since the last frame: never less than nothing, and never more than a twentieth of a second. They stop while the game is paused or the page is hidden, carry on from where they were, and are cleared on unmount. Each returns a function that cancels it. |
 | `onResize(fn, target)` | Called with `{ width, height }` at once, and when the game's area changes size or the phone rotates. With `target`, an element inside the game, it reports that element's size: a board that takes the room the rest leaves, say. |
 | `onKey(fn)` | Called with each `keydown` while the game is running. Not called while it is paused. |
-| `audio.tone(...)` | Web Audio. For now this is the old core's `tone`, so the Sound switch still works. A phone may put sound to sleep while the page is in the background. The shell wakes it on every tap and key inside a game, so a game never has to. |
+| `audio.tone(pitch, seconds, type, volume, slide, delay)` | One note, by Web Audio. Silent on the home screen and when the arcade-wide Sound switch is off. A phone may put sound to sleep while the page is in the background. The shell wakes it on every tap and key inside a game, so a game never has to. |
 | `haptic(pattern)` | Vibration, where the phone allows it. |
 | `fx.confetti()` | Respects reduced motion. |
 | `rules()` | Opens the rules, for a game that places its own Rules button. The game is held while they are open. |
@@ -192,7 +192,7 @@ Three of these are worth spelling out, because the 7 games do them differently t
 
 ## Saving
 
-**Built so far.** The shell wraps each game's payload as `{ opts, payload, clock }`. It takes a snapshot when a game starts, after `changed()`, when the menu opens, when the page is hidden, and every 15 seconds while the clock runs. Every game's snapshot is kept in memory. Sudoku's is also written to the phone through the bridge, in the shape the released file uses, so a puzzle begun in either file opens in the other. A game that crashes loses its snapshot, because the snapshot may be what broke it.
+**Built so far.** The shell wraps each game's payload as `{ opts, payload, clock }`. It takes a snapshot when a game starts, after `changed()`, when the menu opens, when the page is hidden, and every 15 seconds while the clock runs. Every game's snapshot is kept in memory. Sudoku's is also written to the phone by the shell's store (`src/shell/store.js`), in the shape the released file uses, so a puzzle begun in either file opens in the other. A game that crashes loses its snapshot, because the snapshot may be what broke it.
 
 **Planned for step 4.** The shell wraps each game's payload: `{ saveVersion, opts, seed, clockMs, payload }`.
 
@@ -247,7 +247,7 @@ The shell gains, at the same time: named sound cues, haptics, confetti, the pass
 - Each game's `index.js` is pulled in through a dynamic `import()`. With code splitting turned off, the bundler (esbuild, a dev-only tool) wraps each game so that it runs only when first opened. **Verified** on a fixture arcade by `tests/packaging.spec.js`.
 - `load()` returns a Promise, so the packing can change later without touching a game. If startup slows as the library grows, games can move into inert text blocks that are evaluated on open. That is also the natural home for the Word Guess dictionary.
 
-## What moving the 7 games will involve
+## Moving the 7 games (done)
 
 | Game | Main work |
 | --- | --- |
@@ -256,13 +256,13 @@ The shell gains, at the same time: named sound cues, haptics, confetti, the pass
 | Checkers | **Moved.** Must jump is a `rule` option, so switching it no longer throws away a game in progress. A run of jumps half made is in its save, and Undo takes it back first. The end card's "See the board" is the shell's (`look`). The rewritten engine was checked against the old one on 600 games with the same dice: 44,423 positions, 271,513 moves listed and 43,826 computer choices. Still to come in step 5: a budget in nodes, a seed, and the `match` kit's turn flow. |
 | Chess | **Moved.** The promotion is picked on the shell's card (`ctx.ui.choose`). The end card's "See the board" is the shell's (`look`). The trays list what each side took, so a promotion no longer shows a pawn as taken. Perft imports the engine in Node, and the `window.__chess*` hooks have left the file. The rewritten engine was checked against the old one on 300 games with the same dice, with time to spare and with time running out: 29,546 positions, 702,432 moves listed and 29,313 computer choices. Still to come in step 5: a budget in nodes in place of the clock, a seed, the `think` kit's Worker, and the `match` kit's turn flow. |
 | Dominoes | **Moved.** First game with hidden hands and first played in rounds. The pass card and the round card are the shell's (`ctx.ui.pass`, `ctx.round`), and "waiting for the hand-off" is in its save. The rewritten engine was checked against the old one on 400 rounds with the same dice. Still to come in step 5: `view`, so the computer is handed only its own tiles, a seed, and the shell's running tally. |
-| Sudoku | **Moved.** First game for one. The clock, the result card and the best times go through the shell. Its interval and page-wide listeners are gone. The rewritten engine was checked against the old one on 1,200 puzzles. Still to come: a seed in step 5, and in step 4 the save moves out of the old settings object. |
+| Sudoku | **Moved.** First game for one. The clock, the result card and the best times go through the shell. Its interval and page-wide listeners are gone. The rewritten engine was checked against the old one on 1,200 puzzles. Still to come: a seed in step 5, and in step 4 a save in the shell's own shape, with the released file's still read. |
 | Air Hockey | **Moved.** First real-time game and first with the whole screen. Its canvas was the page's background; now it is inside the game and goes when the game is left. The Paused card is the shell's (`ctx.pause`, `status()`), and so are the key to the power-ups on the menu and the large score on the result card. The rewritten table was checked against the old one on 240 matches with the same dice and the same frame times, and the drawing on 84 matches, call for call. Leaving a match for the home screen still ends it. Whether a match should be kept is a question for step 4. Still to come: the `realtime` kit at the start of wave 3, and a seed. |
 
 ## Open questions for CB
 
 1. **The home backdrop.** Settled: a drawn CSS backdrop on home, live demos behind each game's own menu.
 2. **Budget ledger.** Kits and the 30 home icons fit no existing line. Recommendation: five lines (fonts, shell, kits, per game, total), per-game ceiling unchanged at 30 KB. To finish under 1 MB the 29 ordinary games must average about 25 KB including their share of kits.
-3. **Minify the output and format the source?** Settled: yes to both, for new code. The old fragments stay as they are until each game moves.
+3. **Minify the output and format the source?** Settled: yes to both. No old fragment is left.
 4. **Names.** "Light Cycles" and "2048" are not generic names. Suggestions: "Light Trails" and "Number Merge".
 5. **Sound and settings.** Today each game's menu has its own Sound switch that secretly controls all games. Recommendation: one arcade-wide settings screen.

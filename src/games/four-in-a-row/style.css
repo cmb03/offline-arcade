@@ -1,6 +1,6 @@
 /* Four in a Row. The build nests every rule here under the game's own
    element, which "&" stands for. The score chips, the status line and the
-   hint use the shared look in src/core. */
+   hint use the page-wide look in src/shell/page.css. */
 & {
   display: flex;
   flex-direction: column;
