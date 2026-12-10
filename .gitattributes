@@ -1,0 +1,2 @@
+# Keep line endings as LF in every checkout, so a Windows clone builds the same bytes.
+* text=auto eol=lf
