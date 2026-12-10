@@ -1,6 +1,5 @@
 // Engine correctness, checked against references the game did not produce.
 import { test, expect } from './support/arcade.js';
-import { solve, isConsistent } from './support/sudoku-solver.js';
 
 // Standard perft positions and node counts from the chess programming literature.
 // Each count is the number of legal move sequences of that length from the position.
@@ -21,31 +20,6 @@ test.describe('chess move generation', () => {
         { fen, depth: counts.length },
       );
       expect(got).toEqual(counts);
-    });
-  }
-});
-
-test.describe('sudoku generator', () => {
-  const LEVELS = ['Easy', 'Medium', 'Hard'];
-  const PER_LEVEL = 20;
-
-  for (const [level, label] of LEVELS.entries()) {
-    test(`${label}: every puzzle has exactly one solution`, async ({ page, arcade }) => {
-      const puzzles = await page.evaluate(
-        ({ level, n }) => Array.from({ length: n }, () => window.__sudoku.makePuzzle(level)),
-        { level, n: PER_LEVEL },
-      );
-      for (const { p: given, sol } of puzzles) {
-        expect(given).toHaveLength(81);
-        expect(isConsistent(sol) && sol.every((d) => d >= 1 && d <= 9), 'stored solution is a valid grid').toBe(true);
-        expect(given.every((d, i) => d === 0 || d === sol[i]), 'givens agree with the solution').toBe(true);
-        const { count, first } = solve(given, 2);
-        expect(count, 'exactly one solution').toBe(1);
-        expect(first).toEqual(sol);
-      }
-      // Harder levels give away fewer cells on average.
-      const givens = puzzles.map(({ p }) => p.filter(Boolean).length);
-      expect(Math.max(...givens)).toBeLessThanOrEqual([40, 36, 33][level]);
     });
   }
 });

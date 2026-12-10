@@ -11,13 +11,21 @@ const quiet = { audio: { tone() {} }, haptic() {}, fx: { confetti() {} } };
 /**
  * `parent` is where a game's screen goes. `kit` holds what the shell lends
  * every game: { audio, haptic, fx }. `on.changed()` is called when the open
- * game says its state moved, `on.rules()` when it asks for the rules, and
- * `on.gone()` when a game stops by itself, which today means it crashed.
+ * game says its state moved, `on.rules()` when it asks for the rules,
+ * `on.end(result)` when it says it is over, and `on.gone()` when a game
+ * stops by itself, which today means it crashed. `settings` is where things
+ * are kept between visits: get, set, readSave and writeSave.
  */
-export function createHost(parent, kit, on) {
-  // What each game last saved, by game id, as { opts, payload }.
-  // In memory for now; step 4 makes it last.
+export function createHost(parent, kit, on, settings) {
+  // What each game last saved, by game id, as { opts, payload, clock }.
+  // In memory, and for the games `settings` knows how to keep, on the phone
+  // too. Step 4 makes every game's save last.
   const snapshots = new Map();
+  const remember = (id, saved) => {
+    if (saved) snapshots.set(id, saved);
+    else snapshots.delete(id);
+    settings.writeSave(id, saved);
+  };
   let live = null;
   let ticket = 0; // goes up each time the open game changes
   let opening = -1; // the ticket of a game that is still loading
@@ -25,8 +33,7 @@ export function createHost(parent, kit, on) {
   const snapshot = () => {
     if (live.demo || !live.handle.save) return;
     const payload = live.handle.save();
-    if (payload == null) snapshots.delete(live.id);
-    else snapshots.set(live.id, { opts: live.opts, payload: JSON.parse(JSON.stringify(payload)) });
+    remember(live.id, payload == null ? null : { opts: live.opts, payload: JSON.parse(JSON.stringify(payload)), clock: live.clock });
   };
 
   const teardown = () => {
@@ -42,7 +49,7 @@ export function createHost(parent, kit, on) {
   const crash = (error) => {
     console.error(`[arcade] ${live.id} stopped:`, error);
     // Whatever it saved may be what broke it.
-    snapshots.delete(live.id);
+    remember(live.id, null);
     teardown();
     on.gone();
   };
@@ -73,7 +80,11 @@ export function createHost(parent, kit, on) {
     }
   };
 
-  document.addEventListener('visibilitychange', () => setHold('hidden', document.hidden));
+  document.addEventListener('visibilitychange', () => {
+    // The page may never come back, so save now.
+    if (document.hidden && live) guard(live, snapshot)();
+    setHold('hidden', document.hidden);
+  });
 
   /** Takes the open game off the screen, keeping what it saves. */
   const unmount = () => {
@@ -93,13 +104,14 @@ export function createHost(parent, kit, on) {
    *   opts   what the game is started with
    *   seats  who is playing: one { kind, name, color } per seat
    *   saved  the payload of an earlier save() to carry on from
+   *   clock  the seconds of play that save had on its clock
    *   demo   true for the game that plays by itself behind a menu: it makes
    *          no sound, gets no keys and saves nothing
    *   bar    an element to put above the game
    *   held   a reason to hold the game from the start
    * Resolves when the game is on screen.
    */
-  const mount = async (game, { opts = {}, seats = [], saved = null, demo = false, bar = null, held = null } = {}) => {
+  const mount = async (game, { opts = {}, seats = [], saved = null, clock = 0, demo = false, bar = null, held = null } = {}) => {
     unmount();
     const mine = (opening = ticket);
     const app = (await game.load()).default;
@@ -115,7 +127,8 @@ export function createHost(parent, kit, on) {
     const style = document.createElement('style');
     style.textContent = app.css ?? '';
     const abort = new AbortController();
-    const me = { id, opts, demo, screen, style, abort, handle: {}, holds: new Set(), observers: [] };
+    const me = { id, opts, demo, screen, style, abort, clock, handle: {}, holds: new Set(), observers: [] };
+    let stopClock = () => {};
     const safe = (fn) => guard(me, fn);
     me.time = createTime(safe);
     live = me;
@@ -139,8 +152,32 @@ export function createHost(parent, kit, on) {
       /** fn(event) for each key pressed while the game is running. */
       onKey: (fn) => addEventListener('keydown', safe((event) => demo || me.holds.size || fn(event)), { signal: abort.signal }),
       ...(demo ? quiet : kit),
+      /** The seconds of play so far. The shell counts them only while the game runs, and keeps them with the save. */
+      clock: {
+        get seconds() {
+          return me.clock;
+        },
+        /** Starts the clock, or carries it on. fn(seconds) is called now and at each new second. */
+        start(fn) {
+          stopClock();
+          fn(me.clock);
+          stopClock = me.time.every(1000, () => {
+            fn(++me.clock);
+            // A game left untouched still has its time kept.
+            if (me.clock % 15 === 0) snapshot();
+          });
+        },
+        stop: () => stopClock(),
+      },
+      /** A few values the game keeps between visits, such as a best time. Plain JSON. */
+      store: {
+        get: (key, fallback) => settings.get(`${id}:${key}`, fallback),
+        set: (key, value) => demo || settings.set(`${id}:${key}`, value),
+      },
       /** Opens the rules, for a game that has its own Rules button. */
       rules: safe(() => demo || on.rules()),
+      /** The game is over: the shell shows the result card. */
+      end: safe((result) => demo || on.end(result)),
       /** The state moved: keep a snapshot in case the game is closed without warning. */
       changed: safe(() => {
         snapshot();
@@ -169,8 +206,8 @@ export function createHost(parent, kit, on) {
     /** Pauses the open game for a named reason. It runs again when every reason is released. */
     hold: (reason) => setHold(reason, true),
     release: (reason) => setHold(reason, false),
-    /** What a game last saved, as { opts, payload }, or undefined. */
-    saved: (id) => snapshots.get(id),
+    /** What a game last saved, as { opts, payload, clock }, or undefined. */
+    saved: (id) => snapshots.get(id) ?? settings.readSave(id),
     /** Saves the open game now and returns that, or undefined if it cannot save. */
     snap() {
       if (!live?.handle.save) return;
@@ -179,7 +216,7 @@ export function createHost(parent, kit, on) {
       return snapshots.get(id);
     },
     /** Forgets what a game saved. */
-    forget: (id) => snapshots.delete(id),
+    forget: (id) => remember(id, null),
     /** True, false, or null when the open game has no Undo. */
     canUndo: () => (live && !live.demo && live.handle.undo ? !!guard(live, () => live.handle.canUndo?.() ?? true)() : null),
     undo: () => live && guard(live, () => live.handle.undo?.())(),

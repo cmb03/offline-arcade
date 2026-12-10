@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { LINES, choose, drop, lineAt, undrop } from '../src/games/four-in-a-row/engine.js';
 import * as ticTacToe from '../src/games/tic-tac-toe/engine.js';
+import * as sudoku from '../src/games/sudoku/engine.js';
+import { solve as judge, isConsistent } from './support/sudoku-solver.js';
 
 const games = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'games');
 
@@ -191,5 +193,84 @@ test.describe('Tic Tac Toe', () => {
     explore(start(), 'X');
     explore(start(), 'O');
     expect(games).toBeGreaterThan(100);
+  });
+});
+
+test.describe('Sudoku', () => {
+  const { PEERS, candidates, makePuzzle, solve } = sudoku;
+  const LEVELS = ['Easy', 'Medium', 'Hard'];
+  const PER_LEVEL = 20;
+
+  test('the engine imports nothing', () => {
+    expect(fs.readFileSync(path.join(games, 'sudoku', 'engine.js'), 'utf8')).not.toMatch(/^\s*import\b|\bimport\s*\(/m);
+  });
+
+  // The judge is a second solver, written separately, in tests/support.
+  for (const [level, label] of LEVELS.entries()) {
+    test(`${label}: every puzzle has exactly one solution`, () => {
+      const puzzles = Array.from({ length: PER_LEVEL }, () => makePuzzle(level));
+      for (const { given, solution } of puzzles) {
+        expect(given).toHaveLength(81);
+        expect(isConsistent(solution) && solution.every((d) => d >= 1 && d <= 9), 'stored solution is a valid grid').toBe(true);
+        expect(given.every((d, i) => d === 0 || d === solution[i]), 'givens agree with the solution').toBe(true);
+        const { count, first } = judge(given, 2);
+        expect(count, 'exactly one solution').toBe(1);
+        expect(first).toEqual(solution);
+      }
+      // Harder levels give away fewer cells on average.
+      const givens = puzzles.map(({ given }) => given.filter(Boolean).length);
+      expect(Math.max(...givens)).toBeLessThanOrEqual([40, 36, 33][level]);
+    });
+  }
+
+  test('the solver counts solutions as the judge does, and stops at its limit', () => {
+    for (let n = 0; n < 30; n++) {
+      // Take three more givens away from a puzzle. It may now have several solutions.
+      const { given } = makePuzzle(n % 3);
+      for (let taken = 0; taken < 3; ) {
+        const i = (Math.random() * 81) | 0;
+        if (given[i]) {
+          given[i] = 0;
+          taken++;
+        }
+      }
+      expect(solve(given.slice(), 4, false)).toBe(judge(given, 4).count);
+    }
+    expect(solve(Array(81).fill(0), 5, false)).toBe(5);
+  });
+
+  test('a grid that already breaks the rules has no solution', () => {
+    const { solution } = makePuzzle(0);
+    const grid = Array(81).fill(0);
+    grid[0] = grid[8] = solution[0]; // the same digit twice in the top row
+    expect(solve(grid, 2, false)).toBe(0);
+  });
+
+  test('counting leaves a puzzle solved when it stops at its limit', () => {
+    const { given, solution } = makePuzzle(1);
+    const grid = given.slice();
+    expect(solve(grid, 1, false)).toBe(1);
+    expect(grid).toEqual(solution);
+  });
+
+  test('every square has 20 peers: its row, its column and its box', () => {
+    expect(PEERS).toHaveLength(81);
+    for (const [i, peers] of PEERS.entries()) {
+      expect(new Set(peers).size).toBe(20);
+      expect(peers).not.toContain(i);
+      for (const j of peers) expect(PEERS[j]).toContain(i);
+    }
+    // The corner square: the rest of its row and column, and the four other squares of its box.
+    expect([...PEERS[0]].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 18, 19, 20, 27, 36, 45, 54, 63, 72]);
+  });
+
+  test('the digits that could go in a square are those none of its peers holds', () => {
+    const grid = Array(81).fill(0);
+    grid[1] = 5; // same row
+    grid[27] = 7; // same column
+    grid[10] = 9; // same box
+    grid[40] = 1; // not a peer
+    const digits = (mask) => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => mask & (1 << d));
+    expect(digits(candidates(grid, 0))).toEqual([1, 2, 3, 4, 6, 8]);
   });
 });

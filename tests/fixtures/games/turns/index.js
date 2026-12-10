@@ -9,7 +9,8 @@ export default {
     { key: 'level', label: 'CPU level', values: ['Easy', 'Medium', 'Hard'], def: 1, wide: true },
     { key: 'wild', label: 'Wild', values: ['Off', 'On'], def: 0, rule: true },
   ],
-  tips: ['A tip from the fixture.'],
+  // The second tip is drawn from what the game has stored.
+  tips: ['A tip from the fixture.', (read) => `Boards filled: ${read('filled', 0)}`],
   rules: ['<b>Mark.</b> Press a cell.', '<b>Wait.</b> The reply takes the first free cell.'],
   rulesTip: 'Undo takes back your move and its reply.',
 
@@ -36,6 +37,11 @@ export default {
       ctx.audio.tone(440, 0.05);
       render();
       ctx.changed();
+      if (cells.includes(0)) return;
+      // The board is full: the game is over. In a demo none of this does anything.
+      ctx.clock.stop();
+      ctx.store.set('filled', ctx.store.get('filled', 0) + 1);
+      ctx.end({ title: 'Full', text: `${moves.length} moves in ${ctx.clock.seconds} s`, note: 'A note from the fixture.' });
     };
     const reply = (since) => {
       const free = cells.indexOf(0);
@@ -45,7 +51,7 @@ export default {
       take(free, 2);
     };
     const play = (i) => {
-      if (cells[i]) return;
+      if (i < 0 || cells[i]) return;
       take(i, 1);
       const since = ticks;
       ctx.time.after(300, () => reply(since));
@@ -63,12 +69,15 @@ export default {
     ctx.on(document, 'pointerdown', () => (root.dataset.touched = 'yes'));
     ctx.time.every(100, () => (root.dataset.ticks = ++ticks));
     ctx.onResize(({ width }) => (root.dataset.width = width));
+    // The shell counts the seconds of play.
+    if (!opts.demo) ctx.clock.start((seconds) => (root.dataset.clock = seconds));
     // The demo behind the menu plays by itself.
     if (opts.demo) ctx.time.every(150, () => play(cells.indexOf(0)));
     render();
 
     return {
-      save: () => ({ cells, moves }),
+      // A full board is not one to come back to.
+      save: () => (cells.includes(0) ? { cells, moves } : null),
       canUndo: () => moves.length > 0,
       undo() {
         // Take back the player's last move and the reply to it.
