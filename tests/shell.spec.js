@@ -125,6 +125,57 @@ test('a new game starts on the two start notes, and Resume does not play them ag
   expect(await tones()).toBe(2);
 });
 
+test('a tap or a key inside a game wakes the sound, which a phone may put to sleep in the background', async ({ page, press }) => {
+  // The page's sound, stood in for by one that counts how often it is woken.
+  await page.addInitScript(() => {
+    window.__woken = 0;
+    window.AudioContext = class {
+      state = 'suspended';
+      currentTime = 0;
+      destination = {};
+      constructor() {
+        window.__sound = this;
+      }
+      resume() {
+        this.state = 'running';
+        window.__woken++;
+        return Promise.resolve();
+      }
+      createOscillator() {
+        return { frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, start() {}, stop() {} };
+      }
+      createGain() {
+        return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+      }
+    };
+  });
+  await page.goto(TEST_ARCADE_URL);
+  const woken = () => page.evaluate(() => window.__woken);
+  const sleep = () => page.evaluate(() => (window.__sound.state = 'suspended'));
+
+  await press(turns.tile);
+  await press(turns.start[1]);
+  expect(await woken()).toBe(1);
+
+  await sleep();
+  await press(turns.cell(3));
+  expect(await woken()).toBe(2);
+
+  await sleep();
+  await page.keyboard.press('1');
+  expect(await woken()).toBe(3);
+
+  // The menu is the shell's own screen over the game: a tap there wakes it too.
+  await turns.toMenu(page, press);
+  await sleep();
+  await press(turns.resume);
+  expect(await woken()).toBe(4);
+
+  // Sound that is awake is left alone.
+  await press(turns.cell(1));
+  expect(await woken()).toBe(4);
+});
+
 // The clock, the result card, and what a game stores.
 
 /** Stops the page's clock, so the test moves time on by hand. */

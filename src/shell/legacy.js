@@ -53,9 +53,16 @@ export function backLegacy() {
  * While one does, the old loop idles and old screens stay hidden.
  */
 export function shellHasScreen(yes) {
+  shellOn = yes;
   window.ARC.setScene(yes ? 'shell' : 'home');
   if (yes) window.ARC.ac(); // wake the sound; this runs inside the player's tap
 }
+
+// A phone may put the page's sound to sleep while the page is in the
+// background, and only a tap or a key can wake it. The old games woke it on
+// every tap. The shell does the same for the games it runs.
+let shellOn = false;
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => shellOn && window.ARC.ac(), { capture: true, passive: true });
 
 /** Sound, vibration and confetti still come from the old core. The settings switch that mutes them lives there. */
 export const legacyKit = {
