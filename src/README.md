@@ -24,7 +24,7 @@ Two kinds of code live here while step 3 runs:
 - **Old fragments**, placed by `{{> }}` exactly as they stand: `core/` and each old game's `markup.html`, `style.css`, `engine.js` and `game.js`.
 - **New modules**, bundled by `{{bundle}}`: `shell/`, each game's `meta.js`, and everything in the folder of a game that has moved.
 
-The home screen is new. It is drawn by `shell/home.js` from every game's `meta.js`. Most of the games behind it are still old. `shell/legacy.js` is the bridge between the two, and the only new file allowed to touch `window.ARC`:
+The home screen is new. It is drawn by `shell/home.js` from every game's `meta.js`. Above the tiles it has a Continue row: one button for each game the player left unfinished, the one played last first. `shell/main.js` asks the session which moved games have a snapshot, and the bridge which old games show Resume on their menu. A press opens the game in play, by way of its menu, so Back steps out through it. Most of the games behind it are still old. `shell/legacy.js` is the bridge between the two, and the only new file allowed to touch `window.ARC`:
 
 - Each old game puts a function in `ARC.open` under its id. The bridge calls it when the game's tile is pressed.
 - The old screen switcher, `show()` in `core/ui.js`, reports every screen change to the bridge. The shell shows the home screen when it says `'home'` and hides it otherwise.

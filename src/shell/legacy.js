@@ -5,6 +5,7 @@
 
 // What the bridge needs to know to step back inside an old game:
 //   menu    the id of its menu screen
+//   resume  the button on that menu that goes back into a game in progress, if it has one
 //   home    the button on that menu that returns to the home screen
 //   toMenu  the button that leaves play. For Air Hockey that is Pause.
 //   close   overlays that Back should answer, with the button it presses on each
@@ -12,9 +13,9 @@
 // any screen.
 const OLD = {
   'air-hockey': { menu: 'menu', home: 'hBack', toMenu: 'pause', close: { paused: 'quit', over: 'tomenu' } },
-  checkers: { menu: 'ckmenu', home: 'ckHome', toMenu: 'ckMenuBtn', close: { ckrules: 'ckRulesOk', ckover: 'ckoMenu' } },
-  chess: { menu: 'chmenu', home: 'chHome', toMenu: 'chMenuBtn', close: { chrules: 'chRulesOk', chpromo: 'chPromoX', chover: 'choMenu' } },
-  dominoes: { menu: 'dmenu', home: 'dHome', toMenu: 'dMenuBtn', close: { dhelp: 'dHelpOk' } },
+  checkers: { menu: 'ckmenu', resume: 'ckResume', home: 'ckHome', toMenu: 'ckMenuBtn', close: { ckrules: 'ckRulesOk', ckover: 'ckoMenu' } },
+  chess: { menu: 'chmenu', resume: 'chResume', home: 'chHome', toMenu: 'chMenuBtn', close: { chrules: 'chRulesOk', chpromo: 'chPromoX', chover: 'choMenu' } },
+  dominoes: { menu: 'dmenu', resume: 'dResume', home: 'dHome', toMenu: 'dMenuBtn', close: { dhelp: 'dHelpOk' } },
 };
 
 const el = (id) => document.getElementById(id);
@@ -23,10 +24,17 @@ const open = (id) => !el(id).classList.contains('hide');
 let game = null; // the old game that is open, if any
 let screen = 'home'; // the last screen the old code switched to
 
-/** Opens an old game at its own menu. */
-export function openLegacy(id) {
+/**
+ * True when an old game has a game in progress. An old game shows the Resume
+ * button on its menu when it does, and sets it each time that menu opens.
+ */
+export const legacyLive = (id) => !!OLD[id].resume && open(OLD[id].resume);
+
+/** Opens an old game at its own menu or, with `resume`, in the game the player left, by pressing Resume there. */
+export function openLegacy(id, resume = false) {
   game = OLD[id];
   window.ARC.open[id]();
+  if (resume && legacyLive(id)) el(game.resume).click();
 }
 
 /**

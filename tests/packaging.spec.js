@@ -12,6 +12,9 @@ import { test, expect } from '@playwright/test';
 import { build } from '../build/build.mjs';
 import { ARCADE_URL } from './support/arcade.js';
 import { games } from './drivers/index.js';
+import home from './drivers/home.js';
+import sudoku from './drivers/sudoku.js';
+import { makePuzzle } from '../src/games/sudoku/engine.js';
 
 const fixture = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'arcade');
 
@@ -122,4 +125,16 @@ test('the real arcade runs no game until it is opened', async ({ page, hasTouch 
     await (hasTouch ? page.locator(game.home).tap() : page.locator(game.home).click());
     await expect(page.locator('#home')).toBeVisible();
   }
+});
+
+test('a game the phone kept is offered on the home screen without running it', async ({ page }) => {
+  // A Sudoku in progress, kept the way the arcade keeps it.
+  const { given, solution } = makePuzzle(1);
+  await page.goto(ARCADE_URL);
+  await page.evaluate((kept) => localStorage.setItem('tth-set', JSON.stringify(kept)), { sdSave: { p: given, sol: solution, v: given, n: Array(81).fill(0), lvl: 1, el: 10, err: 0, hints: 0 } });
+
+  const ran = await watchCode(page);
+  await page.reload();
+  await expect(page.locator(home.waiting)).toHaveText([sudoku.name]);
+  expect(await ran([`${sudoku.root}{`])).toEqual([0]);
 });

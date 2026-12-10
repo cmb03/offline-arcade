@@ -2,6 +2,8 @@ import { expect } from '@playwright/test';
 
 /** Tiles in the line of play. Each tile is drawn with one divider line. */
 const chainLength = (page) => page.locator('#dSvg line').count();
+/** The line of play as it is drawn, and the tiles in the hand that is showing. */
+const position = (page) => page.evaluate(() => [document.getElementById('dSvg').innerHTML, ...[...document.querySelectorAll('#dHand .dt')].map((tile) => tile.innerHTML)].join('|'));
 const handSize = (page) => page.locator('#dHand .dt').count();
 
 /**
@@ -36,6 +38,7 @@ async function takeTurn(page, press) {
 
 export default {
   id: 'dominoes',
+  position,
   name: 'Dominoes',
   category: 'cards',
   tile: '#home [data-game="dominoes"]',

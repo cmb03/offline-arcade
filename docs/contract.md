@@ -174,6 +174,8 @@ Real-time games (Air Hockey, Snake) have no `engine.js`. They run their own loop
 
 Home grid, category filters, 2-player filter, Continue row, each game's menu card, the top bar (Back, title, Undo, Rules), pause, the rules overlay, the result card, the pass and choose screens, settings, storage, statistics, the clock, sound, effects and navigation.
 
+**The Continue row is built.** It sits above the tiles on the home screen and offers each game that has something to go back to, the one played last first. A game on the contract needs nothing more than `save()` to be in it: the shell asks its own snapshot store, so no game code runs on the home screen. A press opens the game in play, and Back steps out through its menu. Today every snapshot lasts as long as the page, and Sudoku's lasts longer. Step 4 makes them all last.
+
 Three of these are worth spelling out, because the 7 games do them differently today.
 
 - **Restart and "what next" belong to the shell.** Today Four in a Row starts a new game when you tap the board, and Chess shows its own game-over card. If games do this themselves there is nowhere for a gauntlet or a match night to say "next game". Games report `end()` and wait.
