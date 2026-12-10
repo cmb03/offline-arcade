@@ -1,0 +1,28 @@
+export default {
+  mount(ctx) {
+    const { root } = ctx;
+    root.innerHTML = '<canvas></canvas>';
+    const canvas = root.querySelector('canvas');
+    const pen = canvas.getContext('2d');
+    let frames = 0;
+    let x = 0;
+
+    ctx.onResize(({ width, height }) => {
+      canvas.width = width;
+      canvas.height = height;
+    });
+    ctx.time.frame((dt) => {
+      x = (x + 120 * dt) % (canvas.width || 1);
+      pen.clearRect(0, 0, canvas.width, canvas.height);
+      pen.fillStyle = '#ffd23f';
+      pen.fillRect(x, canvas.height / 2, 12, 12);
+      root.dataset.frames = ++frames;
+    });
+    root.dataset.state = 'running';
+
+    return {
+      pause: () => (root.dataset.state = 'paused'),
+      resume: () => (root.dataset.state = 'running'),
+    };
+  },
+};

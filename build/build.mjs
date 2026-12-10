@@ -39,8 +39,8 @@ export const GLUE = '(bundler glue)';
 const MARKER = /\{\{(>|base64|bundle) ([\w./-]+)\}\}/g;
 
 /** The games a bundle may load: every folder under games/ that has a meta.js. */
-export function discoverGames(src) {
-  const dir = path.join(src, 'games');
+export function discoverGames(src, folder = 'games') {
+  const dir = path.join(src, folder);
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir, { withFileTypes: true })
@@ -50,14 +50,43 @@ export function discoverGames(src) {
 }
 
 /** The source of "arcade:games": metas imported now, each game behind load(). */
-function gamesModule(src) {
-  const ids = discoverGames(src);
+function gamesModule(src, extra) {
+  // Each game as [id, folder], the folder written the way an import from src/ needs it.
+  const found = [
+    ...discoverGames(src).map((id) => [id, `./games/${id}`]),
+    ...extra.flatMap((dir) => discoverGames(path.dirname(dir), path.basename(dir)).map((id) => [id, path.relative(src, path.join(dir, id)).split(path.sep).join('/')])),
+  ];
+  const repeat = found.find(([id], i) => found.findIndex(([other]) => other === id) !== i);
+  if (repeat) throw new Error(`two games are called ${repeat[0]}`);
   // Until step 3 ends, a game with no index.js is an old game. It gets no
   // load() and the shell opens it through its bridge, src/shell/legacy.js.
-  const isNew = (id) => fs.existsSync(path.join(src, 'games', id, 'index.js'));
-  const imports = ids.map((id, i) => `import meta${i} from './games/${id}/meta.js';`);
-  const entries = ids.map((id, i) => `  { meta: meta${i}${isNew(id) ? `, load: () => import('./games/${id}/index.js')` : ''} },`);
+  const isNew = (dir) => fs.existsSync(path.join(src, dir, 'index.js'));
+  const imports = found.map(([, dir], i) => `import meta${i} from '${dir}/meta.js';`);
+  const entries = found.map(([, dir], i) => `  { meta: meta${i}${isNew(dir) ? `, load: () => import('${dir}/index.js')` : ''} },`);
   return [...imports, 'export const games = [', ...entries, '];', ''].join('\n');
+}
+
+// Browsers old enough to need nested CSS rules flattened, which is how a
+// game's styles are scoped below.
+const CSS_TARGET = ['chrome100', 'firefox100', 'safari15'];
+
+/**
+ * Scopes a game's stylesheet to the game. Every rule is nested inside
+ * .g-<id>, the class of the element the game is mounted in, so it cannot
+ * restyle the shell or another game. Inside the file, "&" is that element.
+ * Animations are global by nature, so their names must start with "<id>-".
+ */
+export function scopeCss(css, id) {
+  let rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  let lifted = '';
+  for (let at; (at = /@keyframes\s+([\w-]+)\s*\{/.exec(rules)); ) {
+    if (!at[1].startsWith(`${id}-`)) throw new Error(`games/${id}: the animation "${at[1]}" must be named "${id}-${at[1]}", because animation names are shared by the whole page`);
+    let end = at.index + at[0].length;
+    for (let depth = 1; depth && end < rules.length; end++) depth += rules[end] === '{' ? 1 : rules[end] === '}' ? -1 : 0;
+    lifted += rules.slice(at.index, end);
+    rules = rules.slice(0, at.index) + rules.slice(end);
+  }
+  return `.g-${id}{${rules}}${lifted}`;
 }
 
 /** Text that must never appear in a script placed inline in an HTML page. */
@@ -68,7 +97,7 @@ const UNSAFE_INLINE = [
   [/\bimport\s*\(/, 'an import() that was not bundled'],
 ];
 
-async function bundle(src, entry) {
+async function bundle(src, entry, extra) {
   const result = await esbuild.build({
     absWorkingDir: src,
     entryPoints: [entry],
@@ -88,7 +117,7 @@ async function bundle(src, entry) {
         name: 'arcade-games',
         setup(build) {
           build.onResolve({ filter: /^arcade:games$/ }, () => ({ path: 'games', namespace: 'arcade' }));
-          build.onLoad({ filter: /.*/, namespace: 'arcade' }, () => ({ contents: gamesModule(src), resolveDir: src, loader: 'js' }));
+          build.onLoad({ filter: /.*/, namespace: 'arcade' }, () => ({ contents: gamesModule(src, extra), resolveDir: src, loader: 'js' }));
         },
       },
       {
@@ -96,7 +125,9 @@ async function bundle(src, entry) {
         name: 'arcade-text',
         setup(build) {
           build.onLoad({ filter: /\.css$/ }, async (args) => {
-            const css = await esbuild.transform(fs.readFileSync(args.path, 'utf8'), { loader: 'css', minify: true, target: 'es2020', charset: 'utf8', legalComments: 'none' });
+            const game = args.path.split(path.sep).join('/').match(/\/games\/([\w-]+)\/[^/]+$/);
+            const text = fs.readFileSync(args.path, 'utf8');
+            const css = await esbuild.transform(game ? scopeCss(text, game[1]) : text, { loader: 'css', minify: true, target: CSS_TARGET, charset: 'utf8', legalComments: 'none' });
             return { contents: css.code.replace(/\n$/, ''), loader: 'text' };
           });
           // An icon comes in as it stands, without its final newline.
@@ -119,12 +150,14 @@ async function bundle(src, entry) {
 /**
  * Assembles the file from a source folder (src/ unless told otherwise),
  * starting at its page skeleton (index.html unless told otherwise).
+ * extraGames lists more folders of games to add to the ones in src/games.
+ * The tests use it to run fixture games inside the real shell.
  * Returns { html, parts, bundled }. parts maps each source file to the bytes
  * it contributes to the output. Bundler overhead is filed under GLUE. The
  * parts always add up to the size of html. bundled is the set of files that
  * came in through a bundle: the new code, as opposed to the old fragments.
  */
-export async function build({ src = SRC, page = 'index.html' } = {}) {
+export async function build({ src = SRC, page = 'index.html', extraGames = [] } = {}) {
   const parts = new Map();
   const bundled = new Set();
   const count = (file, bytes) => parts.set(file, (parts.get(file) ?? 0) + bytes);
@@ -158,7 +191,7 @@ export async function build({ src = SRC, page = 'index.html' } = {}) {
         expanded += encoded;
       } else {
         resolve(target);
-        const made = await bundle(src, target);
+        const made = await bundle(src, target, extraGames);
         let named = 0;
         for (const [input, bytes] of made.inputs) {
           if (bundled.has(input)) throw new Error(`${input}: bundled twice`);

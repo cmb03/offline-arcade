@@ -1,0 +1,11 @@
+# Fixture games
+
+Three tiny games built on the app contract. They are not real games and never ship. The tests add them to the real arcade (`build({ extraGames })`) and open them from the real home screen, so the shell's lifecycle is tested before any real game depends on it.
+
+| Game | What it is for |
+| --- | --- |
+| `turns` | Turn-based. Uses a delayed reply, a repeating timer, keys, a page-wide listener, resize, `save()` and `ctx.saved`. Its stylesheet has a rule that would restyle every button on the page if it were not scoped. |
+| `loop` | Real-time. Runs a frame loop on a canvas and reports `pause()` and `resume()`. |
+| `faulty` | Throws when its button is pressed. The arcade must close it and carry on. |
+
+They follow the same rules as a real game, and the same lint checks them.

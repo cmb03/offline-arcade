@@ -1,0 +1,32 @@
+/* If this were not scoped to the game, it would restyle every button in the arcade. */
+button {
+  border-radius: 13px;
+}
+& {
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
+.cell {
+  width: 48px;
+  height: 48px;
+  border: 3px solid #2a1a10;
+  background: #fff8ef;
+}
+.cell[data-v='1'] {
+  background: #1f6fff;
+}
+.cell[data-v='2'] {
+  background: #ff2d55;
+  animation: turns-pop 0.2s;
+}
+@keyframes turns-pop {
+  from {
+    transform: scale(0.6);
+  }
+}
