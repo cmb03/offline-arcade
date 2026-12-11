@@ -5,6 +5,15 @@
   position: fixed;
   inset: 0;
   z-index: 6;
+  /* Cabinet chrome tokens available to every scoped game; board colors remain local. */
+  --cabinet-ink: #2a1a10;
+  --cabinet-paper: #fff8ef;
+  --cabinet-guidance: #e4d6f0;
+  --cabinet-gold: #ffd23f;
+  --cabinet-panel: #352341;
+  --cabinet-seam: #785b83;
+  --cabinet-rim: linear-gradient(#ff8c2e, #e86300);
+  --cabinet-depth: 0 6px 0 #c24e00, 0 14px 28px #170e22;
   overflow-y: auto;
   touch-action: pan-y;
   background: #241631;
@@ -19,6 +28,10 @@
   min-height: 100%;
   margin: 0 auto;
   padding: 12px 14px 24px;
+}
+.app .tt-top .ib:focus-visible {
+  outline: 3px solid var(--cabinet-gold);
+  outline-offset: 2px;
 }
 /* A game that draws the whole screen: no frame around it, nothing to scroll. */
 .app.full {
@@ -40,9 +53,9 @@
   font-size: clamp(16px, 4.8vw, 26px);
   white-space: nowrap;
 }
-/* These two long puzzle names otherwise overlap their Undo button on phones. */
+/* These long game names otherwise overlap their Undo button on phones. */
 @media (max-width: 400px) {
-  .app .app-wrap:has(> :is(.g-minesweeper, .g-fifteen-puzzle)) > .tt-top > h2 {
+  .app .app-wrap:has(> :is(.g-minesweeper, .g-fifteen-puzzle, .g-dots-and-boxes)) > .tt-top > h2 {
     font-size: clamp(13px, 4.2vw, 16px);
     white-space: nowrap;
   }

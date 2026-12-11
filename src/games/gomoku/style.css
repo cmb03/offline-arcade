@@ -1,5 +1,4 @@
-/* Gomoku 15x15 donor module styles. Scoped under for Studio harness
-   isolation; designed for crisp zero-horizontal-scroll readability at 375px phone width. */
+/* Native cabinet chrome; keep this game’s own board and move colors. */
 & {
   display: flex;
   flex-direction: column;
@@ -7,7 +6,7 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: Rubik, system-ui, sans-serif;
 }
 
 .tt-score {
@@ -36,7 +35,7 @@
 }
 
 .sc b {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 19px;
   line-height: 1;
@@ -60,8 +59,8 @@
   padding: 6px;
   border: 3px solid #2a1a10;
   border-radius: 16px;
-  background: linear-gradient(#e0a96d, #c68642);
-  box-shadow: 0 6px 0 #8a5620, 0 14px 28px rgba(15, 23, 42, 0.22);
+  background: var(--cabinet-rim);
+  box-shadow: var(--cabinet-depth);
   box-sizing: border-box;
 }
 
@@ -209,13 +208,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  width: min(100%, 480px);
+  flex-wrap: wrap;
+  gap: 6px;
+  width: min(100%, 460px);
   margin: 0 auto;
-  padding: 6px 10px;
-  border: 2px solid #1d4ed8;
+  padding: 5px 8px;
+  border: 2px solid var(--cabinet-ink);
   border-radius: 12px;
-  background: #eff6ff;
+  background: var(--cabinet-paper);
 }
 
 .confirm-bar.confirm-hidden {
@@ -223,41 +223,14 @@
 }
 
 .confirm-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1e3a8a;
+  flex: 1 1 110px;
+  font: 700 12px Rubik, system-ui;
+  color: var(--cabinet-ink);
 }
 
 .confirm-actions {
   display: flex;
   gap: 6px;
-}
-
-.confirm-btn {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 2px solid #1e3a8a;
-  border-radius: 9px;
-  background: #1d4ed8;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  white-space: nowrap;
-}
-
-.cancel-btn {
-  min-height: 40px;
-  padding: 0 10px;
-  border: 1.5px solid #94a3b8;
-  border-radius: 9px;
-  background: #ffffff;
-  color: #334155;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
 .tt-stat {
@@ -271,7 +244,7 @@
   border: 2.5px solid #2a1a10;
   border-radius: 999px;
   box-shadow: 0 3px 0 #2a1a10;
-  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-family: Rubik, system-ui, sans-serif;
   font-weight: 700;
   font-size: clamp(14px, 3.8vw, 17px);
   line-height: 1.2;
@@ -284,7 +257,7 @@
   text-align: center;
   font-size: 13px;
   font-weight: 500;
-  color: #334155;
+  color: var(--cabinet-guidance);
 }
 
 @keyframes gomoku-drop {
@@ -309,4 +282,22 @@
   .stone.win {
     animation: none;
   }
+}
+
+.confirm-btn, .cancel-btn {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--cabinet-ink);
+  border-radius: 9px;
+  background: var(--cabinet-paper);
+  color: var(--cabinet-ink);
+  font: 700 13px Rubik, system-ui;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+.confirm-btn { background: var(--cabinet-gold); }
+.confirm-btn:focus-visible, .cancel-btn:focus-visible, .mid:focus-visible {
+  outline: 3px solid #1f55bc;
+  outline-offset: 2px;
 }

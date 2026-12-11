@@ -17,6 +17,8 @@ Before step 3 the only contract was `window.ARC`, in the original file's shared 
 
 This draft keeps what the 7 games prove they need, adds the lifecycle the brief asks for, and adds only as much more as the planned arcade-wide features cannot work without.
 
+Design and verify play states against the [Offline Arcade cabinet standard](design-standard.md).
+
 ## A game is four small parts
 
 A game may touch its own folder, `src/kits` and the `ctx` object the shell hands it. Nothing else.

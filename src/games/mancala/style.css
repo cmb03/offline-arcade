@@ -1,5 +1,4 @@
-/* Mancala (Kalah) donor module styles. Scoped under for Studio
-   harness isolation; in canonical build, replace with & if wrapped. */
+/* Native cabinet chrome; keep this game’s own board and move colors. */
 & {
   display: flex;
   flex-direction: column;
@@ -7,7 +6,7 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: Rubik, system-ui, sans-serif;
 }
 
 .tt-score {
@@ -36,7 +35,7 @@
 }
 
 .sc b {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 20px;
   line-height: 1;
@@ -73,8 +72,8 @@
   padding: 8px;
   border: 3.5px solid #2a1a10;
   border-radius: 20px;
-  background: linear-gradient(180deg, #b56c35, #8a4b1f);
-  box-shadow: 0 6px 0 #5b2e0e, 0 14px 26px rgba(15, 23, 42, 0.22);
+  background: var(--cabinet-rim);
+  box-shadow: var(--cabinet-depth);
   box-sizing: border-box;
 }
 
@@ -85,7 +84,7 @@
   padding: 0 6px 4px;
   font-size: 11px;
   font-weight: 700;
-  color: #fef3c7;
+  color: var(--cabinet-ink);
 }
 
 .side-banner.bottom {
@@ -136,7 +135,7 @@
 }
 
 .store-num {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 20px;
   font-weight: 700;
@@ -202,7 +201,7 @@
 }
 
 .pit-tag {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-size: 9px;
   font-weight: 700;
   color: #fed7aa;
@@ -242,7 +241,7 @@
 .stone.c3 { background: #34d399; }
 
 .pit-num {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 14px;
   font-weight: 700;
@@ -277,7 +276,7 @@
   border: 2.5px solid #2a1a10;
   border-radius: 999px;
   box-shadow: 0 3px 0 #2a1a10;
-  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-family: Rubik, system-ui, sans-serif;
   font-weight: 700;
   font-size: clamp(14px, 3.8vw, 17px);
   line-height: 1.2;
@@ -288,14 +287,14 @@
   width: min(100%, 540px);
   margin: 0 auto;
   padding: 8px 12px;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid var(--cabinet-seam);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--cabinet-paper);
   text-align: center;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
-  color: #1e293b;
+  color: var(--cabinet-ink);
   box-sizing: border-box;
 }
 

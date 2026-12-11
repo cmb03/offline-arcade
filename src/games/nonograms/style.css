@@ -35,7 +35,7 @@
 }
 
 .sc b {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 15px;
 }
@@ -92,10 +92,11 @@
   max-height: 54vh;
   margin: 0 auto;
   overflow: auto;
-  border: 3px solid #2a1a10;
+  border: 3px solid #ff8c2e;
+  outline: 2px solid var(--cabinet-ink);
   border-radius: 14px;
   background: #fff8ef;
-  box-shadow: 0 5px 0 #c24e00, 0 14px 28px #170e22;
+  box-shadow: var(--cabinet-depth);
   box-sizing: border-box;
   -webkit-overflow-scrolling: touch;
 }
@@ -116,7 +117,7 @@
   background: #ead9c8;
   border-right: 2px solid #1e293b;
   border-bottom: 2px solid #1e293b;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-size: 10px;
   font-weight: 700;
   color: #334155;
@@ -134,7 +135,7 @@
   background: #fff8ef;
   border-bottom: 2px solid #1e293b;
   border-right: 1px solid #cbd5e1;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 700;
@@ -152,7 +153,7 @@
   background: #fff8ef;
   border-right: 2px solid #1e293b;
   border-bottom: 1px solid #cbd5e1;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 700;
@@ -274,7 +275,7 @@
   border: 2.5px solid #1e293b;
   border-radius: 999px;
   box-shadow: 0 3px 0 #1e293b;
-  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-family: Rubik, system-ui, sans-serif;
   font-weight: 700;
   font-size: clamp(14px, 3.8vw, 17px);
   color: #ffffff;

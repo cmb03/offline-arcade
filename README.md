@@ -33,6 +33,8 @@ The single file is now built from source and checked by automated offline tests.
 
 ## Build it yourself
 
+The [cabinet design standard](./docs/design-standard.md) covers play-state design and the verification required for new games.
+
 The source lives in [`src/`](./src/): a shared game shell, one folder per game, and the two fonts. A short Node script joins it into the single file. Nothing from the build tools ends up in that file.
 
 ```
