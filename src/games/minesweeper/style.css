@@ -7,7 +7,7 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: Rubik, system-ui, sans-serif;
 }
 
 .ms-hud {
@@ -25,13 +25,13 @@
   gap: 6px;
   min-height: 44px;
   padding: 6px 8px;
-  border: 2.5px solid #1e293b;
+  border: 2.5px solid #2a1a10;
   border-radius: 12px;
-  background: #ffffff;
-  color: #0f172a;
+  background: #fff8ef;
+  color: #2a1a10;
   font-weight: 700;
   font-size: 12px;
-  box-shadow: 0 3px 0 #1e293b;
+  box-shadow: 0 3px 0 #2a1a10;
 }
 
 .sc b {
@@ -63,7 +63,7 @@
   flex: 1;
   padding: 3px;
   border-radius: 10px;
-  background: #e2e8f0;
+  background: #ead9c8;
 }
 
 .tool-btn {
@@ -81,10 +81,10 @@
 }
 
 .tool-btn.active {
-  background: #ffffff;
-  color: #0f172a;
-  border-color: #1e293b;
-  box-shadow: 0 2px 0 #1e293b;
+  background: #fff8ef;
+  color: #2a1a10;
+  border-color: #2a1a10;
+  box-shadow: 0 2px 0 #2a1a10;
 }
 
 .tool-btn.flag-on.active {
@@ -98,10 +98,10 @@
   width: min(100%, 54vh, 410px);
   margin: 0 auto;
   padding: 7px;
-  border: 3px solid #1e293b;
+  border: 3px solid #2a1a10;
   border-radius: 16px;
-  background: #cbd5e1;
-  box-shadow: 0 6px 0 #1e293b, 0 12px 24px rgba(15, 23, 42, 0.14);
+  background: linear-gradient(#ff8c2e, #e86300);
+  box-shadow: 0 5px 0 #c24e00, 0 14px 28px #170e22;
   box-sizing: border-box;
 }
 
@@ -219,7 +219,7 @@
   text-align: center;
   font-size: 13px;
   font-weight: 500;
-  color: #334155;
+  color: #eed9c8;
 }
 
 @media (max-width: 390px) {

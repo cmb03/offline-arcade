@@ -66,7 +66,7 @@ export default {
         <div class="lo-stat"><span class="lo-stat-label">Best Left</span><span class="lo-stat-val" data-opt>0</span></div>
       </div>
       <div class="lo-tutorial" role="note" data-tutorial>
-        <div><strong>Quick guide:</strong> Tap any tile to flip it and its up/down/left/right neighbors (+ shape, no wrap). Turn every tile dark to win.</div>
+        <div><strong>Quick guide:</strong> Tap a light to flip it and its + neighbors. Turn them all off.</div>
         <button type="button" class="lo-tutorial-close" data-close-tip aria-label="Hide quick guide">Got it</button>
       </div>
       <div class="lo-status" role="status" aria-live="polite" data-status></div>

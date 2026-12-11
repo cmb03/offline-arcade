@@ -18,7 +18,7 @@
   flex-direction: column;
   gap: 10px;
   color: #f8fafc;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: Rubik, system-ui, sans-serif;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -111,8 +111,9 @@
 }
 
 .lo-board-shell {
-  background: #0b101b;
-  border: 1px solid #253247;
+  background: linear-gradient(#ff8c2e, #e86300);
+  border: 3px solid #2a1a10;
+  box-shadow: 0 5px 0 #c24e00, 0 14px 28px #170e22;
   border-radius: 14px;
   padding: 10px;
 }
@@ -214,11 +215,12 @@
 }
 
 .lo-btn {
-  min-height: 40px;
+  min-height: 44px;
   border-radius: 9px;
-  border: 1px solid #2b384e;
-  background: #141c2c;
-  color: #e2e8f0;
+  border: 2px solid #2a1a10;
+  box-shadow: 0 2px 0 #2a1a10;
+  background: #fff8ef;
+  color: #2a1a10;
   font-size: 12px;
   font-weight: 700;
   padding: 6px 6px;
@@ -227,14 +229,14 @@
 }
 
 .lo-btn:hover:not(:disabled) {
-  background: #1e293b;
-  border-color: #475569;
+  background: #fff0d8;
+  border-color: #2a1a10;
 }
 
 .lo-btn.is-hint-btn {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(245, 158, 11, 0.55);
-  color: #fde68a;
+  background: #ffd23f;
+  border-color: #2a1a10;
+  color: #2a1a10;
 }
 
 .lo-btn:disabled {
@@ -244,7 +246,7 @@
 
 .lo-keys {
   font-size: 11px;
-  color: #94a3b8;
+  color: #eed9c8;
   text-align: center;
 }
 
@@ -252,14 +254,28 @@
   .lo-grid {
     gap: 6px;
   }
+  & {
+    gap: 7px;
+  }
   .lo-board-shell {
-    padding: 8px;
+    width: min(100%, 284px);
+    margin-inline: auto;
+    padding: 6px;
+  }
+  .lo-tutorial,
+  .lo-status,
+  .lo-stat {
+    padding: 6px 8px;
   }
   .lo-symbol {
     font-size: 18px;
   }
   .lo-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .lo-btn {
+    font-size: 11px;
+    padding-inline: 3px;
   }
 }
 
