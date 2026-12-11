@@ -1,5 +1,7 @@
 import { test, expect } from './support/arcade.js';
 import { dotsAndBoxes, gomoku, mancala } from './drivers/board-inventory.js';
+import * as kalah from '../src/games/mancala/engine.js';
+import { setHidden } from './support/leaks.js';
 
 test('five-by-five Dots and Boxes is tappable at 360px and confirms before claiming', async ({ page, arcade, press }) => {
   await page.setViewportSize({ width: 360, height: 640 });
@@ -40,3 +42,41 @@ for (const game of [gomoku, mancala, dotsAndBoxes]) {
     await expect(page.locator(`${game.root} ${marker}`)).toHaveCount(1);
   });
 }
+
+test('Mancala shows its result once when the final sow is interrupted', async ({ page, arcade, press }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await press(mancala.tile);
+  await press(mancala.start[2]);
+
+  let board = kalah.start();
+  let turn = 0;
+  let finalPit;
+  for (let n = 0; n < 150; n += 1) {
+    const pit = kalah.moves(board, turn)[0];
+    const next = kalah.apply(board, pit, turn);
+    if (next.over) {
+      finalPit = pit;
+      break;
+    }
+    await press(`${mancala.root} [data-pit="${pit}"]`);
+    board = next.board;
+    turn = next.nextTurn;
+  }
+  expect(finalPit).toBeDefined();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate((pit) => {
+    const root = document.querySelector('.g-mancala');
+    root.querySelector(`[data-pit="${pit}"]`).click();
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, finalPit);
+
+  await expect(page.locator(mancala.result.card)).toBeHidden();
+  await setHidden(page, false);
+  await expect(page.locator(mancala.result.card)).toBeVisible();
+  await press(mancala.result.look);
+  await expect(page.locator(mancala.result.card)).toBeHidden();
+  await setHidden(page, true);
+  await setHidden(page, false);
+  await expect(page.locator(mancala.result.card)).toBeHidden();
+});

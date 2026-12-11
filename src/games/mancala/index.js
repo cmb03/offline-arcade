@@ -86,6 +86,7 @@ export default {
     let winner = -1;
     let thinking = false;
     let paused = false;
+    let pendingCompletion = null;
     let reason = 'Select any pit on your row (S1–S6) to sow stones counter-clockwise.';
     let reasonBonus = false;
     let focusPit = 0;
@@ -406,13 +407,23 @@ export default {
       }
     };
 
+    // The board has advanced even if the animation is interrupted. Settle the
+    // move (including a final result) once when animation ends or play resumes.
+    const completeSow = () => {
+      if (!pendingCompletion) return;
+      const result = pendingCompletion;
+      pendingCompletion = null;
+      afterMoveComplete(result);
+    };
+
     const commit = (pitIndex) => {
       stopAnim();
       const { res, beforeBoard } = advance(pitIndex);
+      pendingCompletion = res;
 
       if (prefersReducedMotion() || res.path.length === 0) {
         ctx.audio.tone(480, 0.06, 'triangle', 0.08);
-        afterMoveComplete(res);
+        completeSow();
         return;
       }
 
@@ -433,7 +444,7 @@ export default {
           draw();
           stopAnim = ctx.time.after(stepMs, tick);
         } else {
-          afterMoveComplete(res);
+          completeSow();
         }
       };
 
@@ -448,6 +459,7 @@ export default {
       displayBoard = board.slice();
       turn = 0;
       history.length = 0;
+      pendingCompletion = null;
       lastLand = -1;
       lastCaptured = [];
       sowingIdx = -1;
@@ -480,6 +492,7 @@ export default {
         return;
       }
 
+      pendingCompletion = null;
       board = before.board.slice();
       displayBoard = board.slice();
       turn = before.turn;
@@ -581,11 +594,15 @@ export default {
       },
       resume: () => {
         paused = false;
-        draw();
-        if (!over) scheduleCpu();
+        if (pendingCompletion) completeSow();
+        else {
+          draw();
+          if (!over) scheduleCpu();
+        }
       },
       status: statusSummary,
       unmount: () => {
+        pendingCompletion = null;
         stopTurn();
         stopAnim();
       },
