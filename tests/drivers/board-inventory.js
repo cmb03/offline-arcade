@@ -12,6 +12,14 @@ function driver(id, name, selector, marked, confirm) {
   return {
     ...shell, id, name, category: 'board', tile: `#home [data-game="${id}"]`,
     screen: root, root, move,
+    position: (page) => {
+      const cells = {
+        gomoku: '.pt',
+        mancala: '[data-pit], [data-hole]',
+        'dots-and-boxes': '[data-edge], [data-box]',
+      }[id];
+      return page.locator(root).locator(cells).evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')));
+    },
     async solo(page, press) {
       await move(page, press);
       await expect(active(page, 1)).toHaveClass(/\bon\b/);
