@@ -1,0 +1,16 @@
+<svg viewBox="0 0 80 80">
+  <rect x="4" y="18" width="72" height="44" rx="14" fill="#9a5b2c" stroke="#2a1a10" stroke-width="3"/>
+  <rect x="9" y="25" width="11" height="30" rx="5.5" fill="#5e3214" stroke="#2a1a10" stroke-width="2"/>
+  <rect x="60" y="25" width="11" height="30" rx="5.5" fill="#5e3214" stroke="#2a1a10" stroke-width="2"/>
+  <circle cx="28" cy="32" r="5" fill="#5e3214"/>
+  <circle cx="40" cy="32" r="5" fill="#5e3214"/>
+  <circle cx="52" cy="32" r="5" fill="#5e3214"/>
+  <circle cx="28" cy="48" r="5" fill="#5e3214"/>
+  <circle cx="40" cy="48" r="5" fill="#5e3214"/>
+  <circle cx="52" cy="48" r="5" fill="#5e3214"/>
+  <circle cx="27" cy="48" r="2.2" fill="#ffd23f"/>
+  <circle cx="30" cy="49" r="2" fill="#38bdf8"/>
+  <circle cx="40" cy="32" r="2.2" fill="#fb7185"/>
+  <circle cx="65.5" cy="39" r="2.6" fill="#ffd23f"/>
+  <circle cx="65.5" cy="46" r="2.4" fill="#38bdf8"/>
+</svg>
