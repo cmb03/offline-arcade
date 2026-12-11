@@ -40,6 +40,13 @@
   font-size: clamp(16px, 4.8vw, 26px);
   white-space: nowrap;
 }
+/* These two long puzzle names otherwise overlap their Undo button on phones. */
+@media (max-width: 400px) {
+  .app .app-wrap:has(> :is(.g-minesweeper, .g-fifteen-puzzle)) > .tt-top > h2 {
+    font-size: clamp(13px, 4.2vw, 16px);
+    white-space: nowrap;
+  }
+}
 .app-menu,
 .app-result,
 .app-pass,

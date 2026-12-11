@@ -1,0 +1,302 @@
+/* Nonograms donor module styles. Scoped under for Studio harness
+   isolation; in canonical build, replace prefix with & if wrapped. */
+& {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-family: Rubik, system-ui, sans-serif;
+}
+
+.ng-hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  width: min(100%, 480px);
+  margin: 0 auto;
+}
+
+.sc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 2.5px solid #2a1a10;
+  border-radius: 12px;
+  background: #fff8ef;
+  color: #2a1a10;
+  font-weight: 700;
+  font-size: 12px;
+  box-shadow: 0 3px 0 #2a1a10;
+}
+
+.sc b {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+
+.mid,
+.next-btn {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tool-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: min(100%, 480px);
+  margin: 0 auto;
+}
+
+.tool-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  flex: 1;
+  padding: 3px;
+  border-radius: 10px;
+  background: #ead9c8;
+}
+
+.tool-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.tool-btn.active {
+  background: #fff8ef;
+  color: #2a1a10;
+  border-color: #2a1a10;
+  box-shadow: 0 2px 0 #2a1a10;
+}
+
+/* Scrollable viewport with sticky row + column clues keeps 15x15 legible at 360px. */
+.ng-viewport {
+  width: min(100%, 520px);
+  max-height: 54vh;
+  margin: 0 auto;
+  overflow: auto;
+  border: 3px solid #2a1a10;
+  border-radius: 14px;
+  background: #fff8ef;
+  box-shadow: 0 5px 0 #c24e00, 0 14px 28px #170e22;
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ng-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+  margin: 0;
+  background: #ffffff;
+}
+
+.ng-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  background: #ead9c8;
+  border-right: 2px solid #1e293b;
+  border-bottom: 2px solid #1e293b;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+  text-align: center;
+  padding: 4px;
+}
+
+.col-clue {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  vertical-align: bottom;
+  text-align: center;
+  padding: 4px 2px;
+  background: #fff8ef;
+  border-bottom: 2px solid #1e293b;
+  border-right: 1px solid #cbd5e1;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #1e293b;
+}
+
+.row-clue {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  text-align: right;
+  white-space: nowrap;
+  padding: 2px 6px;
+  background: #fff8ef;
+  border-right: 2px solid #1e293b;
+  border-bottom: 1px solid #cbd5e1;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.col-clue.done,
+.row-clue.done {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.col-clue.active-line,
+.row-clue.active-line {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.clue-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.ng-td {
+  padding: 0;
+  border-right: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.ng-td.b-right,
+.col-clue.b-right {
+  border-right: 2px solid #334155;
+}
+
+.ng-td.b-bottom,
+.row-clue.b-bottom {
+  border-bottom: 2px solid #334155;
+}
+
+.ng-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #ffffff;
+  color: #64748b;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.sz-5 .ng-cell {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  touch-action: none;
+}
+
+.sz-10 .ng-cell {
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+  touch-action: none;
+}
+
+.sz-15 .ng-cell {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+  touch-action: manipulation;
+}
+
+@media (max-width: 390px) {
+  .sz-10 .ng-cell {
+    width: 24px;
+    height: 24px;
+  }
+  .sz-15 .ng-cell {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.ng-cell:focus-visible {
+  outline: 2.5px solid #d97706;
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.ng-cell.fill {
+  background: #1e293b;
+  color: #ffffff;
+  animation: nonograms-fill 0.12s ease-out;
+}
+
+.ng-cell.cross {
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.ng-cell.mistake {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.tt-stat {
+  display: flex;
+  justify-content: center;
+}
+
+.status {
+  display: inline-block;
+  padding: 6px 16px;
+  border: 2.5px solid #1e293b;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 #1e293b;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(14px, 3.8vw, 17px);
+  color: #ffffff;
+}
+
+.hint {
+  margin: 0 auto;
+  width: min(100%, 480px);
+  min-height: 20px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: #eed9c8;
+}
+
+@keyframes nonograms-fill {
+  0% { transform: scale(0.84); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ng-cell.fill {
+    animation: none;
+  }
+}
