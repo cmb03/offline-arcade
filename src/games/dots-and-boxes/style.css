@@ -1,5 +1,4 @@
-/* Dots and Boxes donor module styles. Scoped under for
-   Studio harness isolation; in canonical build, replace prefix with & if wrapped. */
+/* Native cabinet chrome; keep this game’s own board and move colors. */
 & {
   display: flex;
   flex-direction: column;
@@ -7,7 +6,7 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: Rubik, system-ui, sans-serif;
 }
 
 .tt-score {
@@ -25,13 +24,13 @@
   gap: 6px;
   min-height: 44px;
   padding: 6px 8px;
-  border: 2.5px solid #1e293b;
+  border: 2.5px solid var(--cabinet-ink);
   border-radius: 12px;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--cabinet-paper);
+  color: var(--cabinet-ink);
   font-weight: 700;
   font-size: 13px;
-  box-shadow: 0 3px 0 #1e293b;
+  box-shadow: 0 3px 0 var(--cabinet-ink);
   transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
@@ -41,7 +40,7 @@
 }
 
 .sc b {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 20px;
   line-height: 1;
@@ -52,7 +51,7 @@
   font-size: 10px;
   font-weight: 800;
   font-style: normal;
-  color: #0f172a;
+  color: var(--cabinet-ink);
 }
 
 .sc.on {
@@ -76,10 +75,10 @@
   width: min(100%, 420px);
   margin: 0 auto;
   padding: 10px;
-  border: 3px solid #1e293b;
+  border: 3px solid var(--cabinet-ink);
   border-radius: 18px;
-  background: #ffffff;
-  box-shadow: 0 6px 0 #1e293b, 0 12px 24px rgba(15, 23, 42, 0.14);
+  background: var(--cabinet-rim);
+  box-shadow: var(--cabinet-depth);
   box-sizing: border-box;
 }
 
@@ -89,6 +88,9 @@
   width: 100%;
   aspect-ratio: 1;
   box-sizing: border-box;
+  background: var(--cabinet-paper);
+  border: 2px solid var(--cabinet-ink);
+  border-radius: 8px;
 }
 
 .dab-grid.sz-3 {
@@ -115,7 +117,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #0f172a;
+  background: var(--cabinet-ink);
 }
 
 .dab-grid.sz-5 .dot::after {
@@ -150,7 +152,7 @@
 .edge .bar {
   display: block;
   border-radius: 999px;
-  background: #cbd5e1;
+  background: #8c7a66;
   transition: background-color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
   pointer-events: none;
 }
@@ -165,13 +167,13 @@
   height: 96%;
 }
 
-.edge.free:hover .bar {
+.edge.free:not(.preview):hover .bar {
   background: #64748b;
   transform: scale(1.06);
 }
 
 .edge.preview .bar {
-  background: #f59e0b;
+  background: #b75f00;
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
   animation: dots-and-boxes-pulse 1s ease-in-out infinite;
 }
@@ -223,7 +225,7 @@
   line-height: 1;
   user-select: none;
   pointer-events: none;
-  background: #f8fafc;
+  background: #f5ead8;
   color: transparent;
 }
 
@@ -255,7 +257,7 @@
 }
 
 .box .b-tag {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: ui-monospace, monospace;
   font-size: clamp(8px, 2.2vw, 10px);
   margin-top: 2px;
   letter-spacing: 0.02em;
@@ -265,14 +267,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  width: min(100%, 420px);
+  flex-wrap: wrap;
+  gap: 6px;
+  width: min(100%, 460px);
   margin: 0 auto;
-  padding: 6px 10px;
-  border: 2px solid #d97706;
+  padding: 5px 8px;
+  border: 2px solid var(--cabinet-ink);
   border-radius: 12px;
-  background: #fffbeb;
-  box-sizing: border-box;
+  background: var(--cabinet-paper);
 }
 
 .confirm-bar.confirm-hidden {
@@ -280,40 +282,15 @@
 }
 
 .confirm-label {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
-  font-size: 12px;
-  font-weight: 700;
-  color: #78350f;
+  flex: 1 1 110px;
+  font: 700 12px Rubik, system-ui;
+  color: var(--cabinet-ink);
 }
 
 .confirm-actions {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.cancel-btn,
-.confirm-btn {
-  min-height: 40px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  white-space: nowrap;
-}
-
-.cancel-btn {
-  border: 1.5px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
-}
-
-.confirm-btn {
-  border: 1.5px solid #1e293b;
-  background: #1d4ed8;
-  color: #ffffff;
 }
 
 .tt-stat {
@@ -324,10 +301,10 @@
 .status {
   display: inline-block;
   padding: 6px 16px;
-  border: 2.5px solid #1e293b;
+  border: 2.5px solid var(--cabinet-ink);
   border-radius: 999px;
-  box-shadow: 0 3px 0 #1e293b;
-  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  box-shadow: 0 3px 0 var(--cabinet-ink);
+  font-family: Rubik, system-ui, sans-serif;
   font-weight: 700;
   font-size: clamp(14px, 3.8vw, 17px);
   line-height: 1.2;
@@ -341,7 +318,7 @@
   text-align: center;
   font-size: 13px;
   font-weight: 500;
-  color: #334155;
+  color: var(--cabinet-guidance);
 }
 
 @media (max-width: 390px) {
@@ -375,4 +352,22 @@
     transition: none;
     animation: none;
   }
+}
+
+.confirm-btn, .cancel-btn {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--cabinet-ink);
+  border-radius: 9px;
+  background: var(--cabinet-paper);
+  color: var(--cabinet-ink);
+  font: 700 13px Rubik, system-ui;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+.confirm-btn { background: var(--cabinet-gold); }
+.confirm-btn:focus-visible, .cancel-btn:focus-visible, .mid:focus-visible {
+  outline: 3px solid #1f55bc;
+  outline-offset: 2px;
 }
