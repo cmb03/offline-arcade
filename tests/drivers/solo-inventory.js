@@ -5,7 +5,7 @@ function driver(id, name, cells, target) {
   const root = `.g-${id}`;
   const position = (page) => page.locator(root).locator(cells).evaluateAll((elements) =>
     elements.map((el) => el.getAttribute('aria-label')));
-  const move = (page, press) => press(page.locator(root).locator(target).first());
+  const move = (_page, press) => press(`${root} ${target} >> nth=0`);
   return {
     ...shell, id, name, category: 'puzzle', root, screen: root, tile: `#home [data-game="${id}"]`,
     start: { 1: shell.start[1] }, position, move,

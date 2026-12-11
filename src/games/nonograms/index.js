@@ -301,10 +301,10 @@ export default {
 
     // Tap-first interaction (works on all sizes + simulated DOM).
     ctx.on(viewportEl, 'click', (event) => {
-      if (dragPending && dragPending.moved) {
-        dragPending = null;
-        return;
-      }
+      // Suppress the click synthesized by a completed drag, not a later tap.
+      const dragged = dragPending?.moved && event.detail > 0;
+      dragPending = null;
+      if (dragged) return;
       const btn = event.target.closest('.ng-cell');
       if (!btn) return;
       const idx = Number(btn.dataset.idx);
@@ -321,20 +321,28 @@ export default {
 
     // Optional drag painting on 5x5 and 10x10 (15x15 keeps touch drag free for smooth panning).
     ctx.on(viewportEl, 'pointerdown', (event) => {
-      if (size === 15 || (event.button && event.button !== 0)) return;
+      if (size === 15 || !event.isPrimary || event.button !== 0) return;
       const btn = event.target.closest('.ng-cell');
       if (!btn || over || paused) return;
       const idx = Number(btn.dataset.idx);
       if (!Number.isInteger(idx)) return;
       const cur = state.cells[idx];
       dragVal = cur === tool ? EMPTY : tool;
-      dragPending = { startIdx: idx, moved: false, snapshotSaved: false };
+      dragPending = { pointerId: event.pointerId, startIdx: idx, moved: false, snapshotSaved: false };
     });
 
-    ctx.on(viewportEl, 'pointerover', (event) => {
-      if (dragVal < 0 || !dragPending || over || paused) return;
-      const btn = event.target.closest('.ng-cell');
-      if (!btn) return;
+    const resetDrag = () => {
+      dragVal = -1;
+      dragPending = null;
+    };
+    const dragTo = (event, target) => {
+      if (dragVal < 0 || dragPending?.pointerId !== event.pointerId || over || paused) return;
+      if (event.pointerType === 'mouse' && !(event.buttons & 1)) {
+        resetDrag();
+        return;
+      }
+      const btn = target?.closest('.ng-cell');
+      if (!btn || !viewportEl.contains(btn)) return;
       const idx = Number(btn.dataset.idx);
       if (!Number.isInteger(idx)) return;
       if (idx !== dragPending.startIdx) {
@@ -346,13 +354,23 @@ export default {
         dragPending.moved = true;
         applyCellChange(idx, dragVal, false);
       }
+    };
+    ctx.on(viewportEl, 'pointerover', (event) => dragTo(event, event.target));
+    ctx.on(viewportEl, 'pointermove', (event) => {
+      // Touch has implicit pointer capture; use the cell beneath the contact.
+      if (dragVal >= 0 && event.pointerType !== 'mouse') {
+        dragTo(event, root.ownerDocument.elementFromPoint(event.clientX, event.clientY));
+      }
     });
 
-    const endDrag = () => {
-      dragVal = -1;
-    };
-    ctx.on(viewportEl, 'pointerup', endDrag);
-    ctx.on(viewportEl, 'pointercancel', endDrag);
+    ctx.on(root.ownerDocument, 'pointerup', (event) => {
+      if (dragPending?.pointerId !== event.pointerId) return;
+      if (viewportEl.contains(event.target)) dragVal = -1;
+      else resetDrag();
+    }, { capture: true });
+    ctx.on(root.ownerDocument, 'pointercancel', (event) => {
+      if (dragPending?.pointerId === event.pointerId) resetDrag();
+    }, { capture: true });
 
     ctx.onKey((event) => {
       if (over || paused) return;
@@ -422,16 +440,14 @@ export default {
       canUndo: () => history.length > 0,
       pause: () => {
         paused = true;
-        dragVal = -1;
+        resetDrag();
       },
       resume: () => {
         paused = false;
         draw();
       },
       status: statusSummary,
-      unmount: () => {
-        dragVal = -1;
-      },
+      unmount: resetDrag,
     };
   },
 };

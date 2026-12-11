@@ -78,3 +78,35 @@ test('Fifteen has a legal keyboard slide into the blank and reversible undo', as
   await press(fifteen.undo);
   await expect.poll(() => fifteen.position(page)).toEqual(before);
 });
+
+test('Nonograms drag releases outside its board without painting after reentry', async ({ page, arcade, press }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await press(nonograms.tile);
+  await press(nonograms.start[1]);
+  const board = page.locator('.g-nonograms .ng-viewport');
+  await expect(board.locator('.ng-cell')).toHaveCount(25);
+  const cell = (i) => board.locator(`[data-idx="${i}"]`);
+  const hover = async (i) => {
+    const box = await cell(i).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  };
+
+  await hover(0);
+  await page.mouse.down();
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await hover(4);
+  await expect(board.locator('.ng-cell.fill')).toHaveCount(0);
+
+  await hover(0);
+  await page.mouse.down();
+  await hover(1);
+  await hover(2);
+  await page.mouse.up();
+  await expect(board.locator('.ng-cell.fill')).toHaveCount(3);
+  await expect(cell(2)).toHaveClass(/\bfill\b/);
+  await press(nonograms.undo);
+  await expect(board.locator('.ng-cell.fill')).toHaveCount(0);
+  await press(cell(4));
+  await expect(cell(4)).toHaveClass(/\bfill\b/);
+});
