@@ -14,10 +14,11 @@ const playAndLeave = async (game, { page, press, hasTouch }) => {
   await press(game.tile);
   await press(game.start[1]);
   await game.solo(page, press, { hasTouch });
-  await game.toMenu(page, press);
   // Read after the cabinet holds the game: a real-time board can still move
   // between a pre-click sample and the snapshot taken by the Menu action.
+  if (game.realtime) await game.toMenu(page, press);
   const position = await game.position?.(page);
+  if (!game.realtime) await game.toMenu(page, press);
   await press(game.home);
   await expect(page.locator(home.screen)).toBeVisible();
   return position;

@@ -16,8 +16,11 @@ function driver(id, name, category, position, move) {
 }
 
 const attr = (root, sel, name) => (page) => page.locator(`${root} ${sel}`).evaluateAll((nodes, key) => nodes.map((el) => el.getAttribute(key)), name);
-export const snake = driver('snake', 'Snake', 'arcade', attr('.g-snake', '.is-head', 'data-r'),
-  (_page, press) => press('.g-snake [data-dir="down"]'));
+export const snake = {
+  ...driver('snake', 'Snake', 'arcade', attr('.g-snake', '.is-head', 'data-r'),
+    (_page, press) => press('.g-snake [data-dir="down"]')),
+  realtime: true,
+};
 export const numberMerge = driver('number-merge', 'Number Merge', 'puzzle', attr('.g-number-merge', '.nm-cell', 'aria-label'),
   async (page, press) => {
     const value = await numberMerge.position(page);
