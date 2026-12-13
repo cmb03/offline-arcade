@@ -228,6 +228,7 @@ export default {
       if (!res.undone) return;
       state = res.state;
       awaiting2048Choice = false;
+      endReported = false;
       ctx.audio.tone(300, 0.05, 'triangle', 0.06);
       draw();
       ctx.changed();
@@ -265,7 +266,7 @@ export default {
 
     ctx.on(finishBtn, 'click', () => {
       if (paused || !awaiting2048Choice) return;
-      state = { ...state, over: true };
+      state = { ...state, over: true, prevSnapshot: null };
       reportEndOnce(true);
     });
 

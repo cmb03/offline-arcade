@@ -213,11 +213,12 @@
 }
 
 .ps-btn {
-  min-height: 42px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 9px;
-  border: 1px solid #4d3629;
-  background: #241913;
-  color: #f5f5f4;
+  border: 1px solid var(--cabinet-ink);
+  background: var(--cabinet-paper);
+  color: var(--cabinet-ink);
   font-size: 12px;
   font-weight: 700;
   padding: 6px 10px;
@@ -226,8 +227,7 @@
 }
 
 .ps-btn:hover:not(:disabled) {
-  background: #33231a;
-  border-color: #78553f;
+  filter: brightness(1.09);
 }
 
 .ps-btn:disabled {
@@ -270,5 +270,4 @@
   border-color: var(--cabinet-seam);
 }
 .ps-stat-label, .ps-keys { color: var(--cabinet-guidance); }
-.ps-btn { min-height: 44px; }
-.ps-btn:focus-visible { outline: 3px solid var(--cabinet-gold); }
+.ps-btn:focus-visible { outline: 3px solid var(--cabinet-gold); outline-offset: 2px; }

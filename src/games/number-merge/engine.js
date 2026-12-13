@@ -206,7 +206,7 @@ export function move(state, dir) {
 }
 
 export function canUndoState(state) {
-  return Boolean(state && state.prevSnapshot && !state.over);
+  return Boolean(state?.prevSnapshot);
 }
 
 export function undo(state) {
