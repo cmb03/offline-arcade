@@ -17,6 +17,9 @@ const cabinet = {
   mancala: { surface: '.board-shell', rim: true, guidance: '.reason-box' },
   minesweeper: { surface: '.board-rim', rim: true, guidance: '.hint' },
   nonograms: { surface: '.ng-viewport', rim: 'scroll', guidance: '.hint' },
+  'number-merge': { surface: '.nm-board-shell', rim: true, guidance: '.nm-stat-label' },
+  'peg-solitaire': { surface: '.ps-board-shell', rim: true, guidance: '.ps-stat-label' },
+  snake: { surface: '.sn-board-shell', rim: true, guidance: '.sn-stat-label' },
   sudoku: { surface: '.mat', rim: true },
   'tic-tac-toe': { surface: '.tray', rim: true },
 };

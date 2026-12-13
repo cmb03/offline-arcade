@@ -8,7 +8,8 @@ import sudoku from './sudoku.js';
 import ticTacToe from './tic-tac-toe.js';
 import { dotsAndBoxes, gomoku, mancala } from './board-inventory.js';
 
+import { snake, numberMerge, pegSolitaire } from './a4-native.js';
 import { fifteen, lightsOut, minesweeper, nonograms } from './solo-inventory.js';
 
 /** In the order the home screen lists them: by name. */
-export const games = [airHockey, checkers, chess, dominoes, dotsAndBoxes, fifteen, fourInARow, gomoku, lightsOut, mancala, minesweeper, nonograms, sudoku, ticTacToe];
+export const games = [airHockey, checkers, chess, dominoes, dotsAndBoxes, fifteen, fourInARow, gomoku, lightsOut, mancala, minesweeper, nonograms, numberMerge, pegSolitaire, snake, sudoku, ticTacToe];

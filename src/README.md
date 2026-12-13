@@ -28,7 +28,7 @@ The shell is everything that is not a game:
 
 Everything lives in one storage item, `tth-set`, in the shape the released file wrote it, so nothing a player saved with that file is lost. `shell/store.js` reads it once when the page opens and writes it whole after each change, as that file did. Keys it does not know are kept untouched. If the phone refuses storage, everything lasts as long as the page.
 
-The released file saved each game's options under short names of its own. `shell/store.js` holds the table that maps an option to that name, so nobody's CPU level, Vanish switch, Must jump switch or Dominoes target resets. Where that file kept a value that is not a position in a list (a target of 100, say), the table says so, and the value is kept the way that file kept it. A Sudoku in progress is kept where that file kept it, and in the same shape, so a puzzle begun in one file opens in the other. The wins and losses against the computer at Air Hockey, which that file kept in an item of their own, are read and added to there. Step 4 gives every game a save that lasts.
+The released file saved each game's options under short names of its own. `shell/store.js` holds the table that maps an option to that name, so nobody's CPU level, Vanish switch, Must jump switch or Dominoes target resets. Where that file kept a value that is not a position in a list (a target of 100, say), the table says so, and the value is kept the way that file kept it. A Sudoku in progress still uses the released file's format. Snake, Number Merge and Peg Solitaire use separate versioned save keys in `tth-set`; all other in-progress games still last only for the open page. The Air Hockey record still uses its separate original storage item.
 
 ## Layout
 

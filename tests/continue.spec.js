@@ -14,8 +14,10 @@ const playAndLeave = async (game, { page, press, hasTouch }) => {
   await press(game.tile);
   await press(game.start[1]);
   await game.solo(page, press, { hasTouch });
-  const position = await game.position?.(page);
   await game.toMenu(page, press);
+  // Read after the cabinet holds the game: a real-time board can still move
+  // between a pre-click sample and the snapshot taken by the Menu action.
+  const position = await game.position?.(page);
   await press(game.home);
   await expect(page.locator(home.screen)).toBeVisible();
   return position;
@@ -116,7 +118,7 @@ test('a new game started from the menu takes the place of the old one in the row
   expect(await game.position(page)).not.toContain('b');
 });
 
-test('a Sudoku is still offered after the page is closed, and the other games are not', async ({ page, arcade, press, hasTouch }) => {
+test('a Sudoku is still offered after the page is closed, but Tic Tac Toe is not', async ({ page, arcade, press, hasTouch }) => {
   const other = resumable.find((game) => game.id === 'tic-tac-toe');
   await playAndLeave(other, { page, press, hasTouch });
   await press(sudoku.tile);
