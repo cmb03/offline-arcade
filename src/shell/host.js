@@ -11,7 +11,8 @@ const quiet = { audio: { tone() {} }, haptic() {}, fx: { confetti() {} } };
 /**
  * `parent` is where a game's screen goes. `kit` holds what the shell lends
  * every game: { audio, haptic, fx }. `on.changed()` is called when the open
- * game says its state moved, `on.rules()` when it asks for the rules,
+ * game says its state moved, `on.holdChanged()` when it stops or resumes,
+ * `on.rules()` when it asks for the rules,
  * `on.end(result)` when it says it is over, `on.round(result, next)` when a
  * round is, `on.pass(who, ready)` when the phone must change hands,
  * `on.choose(what, pick)` when the player must pick one of a few things,
@@ -81,6 +82,7 @@ export function createHost(parent, kit, on, settings) {
       game.time.pause();
       guard(game, () => game.handle.pause?.())();
     }
+    if (live === game) on.holdChanged();
   };
 
   document.addEventListener('visibilitychange', () => {
@@ -234,7 +236,7 @@ export function createHost(parent, kit, on, settings) {
     /** A line about the game as it stands, for the Paused card: the score, say. Empty if the game has none. */
     status: () => (live && guard(live, () => live.handle.status?.())()) ?? '',
     /** True, false, or null when the open game has no Undo. */
-    canUndo: () => (live && !live.demo && live.handle.undo ? !!guard(live, () => live.handle.canUndo?.() ?? true)() : null),
-    undo: () => live && guard(live, () => live.handle.undo?.())(),
+    canUndo: () => (live && !live.demo && live.handle.undo ? !live.holds.size && !!guard(live, () => live.handle.canUndo?.() ?? true)() : null),
+    undo: () => live && !live.demo && !live.holds.size && guard(live, () => live.handle.undo?.())(),
   };
 }

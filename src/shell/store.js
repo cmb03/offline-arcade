@@ -81,6 +81,10 @@ const OLD_SAVES = {
   },
 };
 
+// Keep new saves without changing the released file's Sudoku format or other games.
+const A4_SAVES = new Set(['snake', 'number-merge', 'peg-solitaire']);
+const saveKey = (id) => `save:${id}:1`;
+
 /** Settings, records and the saves that outlast the page. */
 export const store = {
   get(key, fallback) {
@@ -107,11 +111,21 @@ export const store = {
   },
   /** A game's save from an earlier visit, as { opts, payload, clock }, or undefined. */
   readSave(id) {
+    if (A4_SAVES.has(id)) {
+      const saved = kept[saveKey(id)];
+      return saved?.opts?.humans === 1 && saved.payload && Number.isFinite(saved.clock) ? saved : undefined;
+    }
     const old = kept[OLD_SAVES[id]?.name];
     return old ? OLD_SAVES[id].read(old) : undefined;
   },
-  /** Keeps a game's save for a later visit, or clears it when `saved` is null. Only the games in OLD_SAVES are kept. */
+  /** Keeps a game's save for a later visit, or clears it when `saved` is null. Only legacy and explicitly admitted saves are kept. */
   writeSave(id, saved) {
+    if (A4_SAVES.has(id)) {
+      if (saved) kept[saveKey(id)] = saved;
+      else delete kept[saveKey(id)];
+      write();
+      return;
+    }
     if (!OLD_SAVES[id]) return;
     kept[OLD_SAVES[id].name] = saved ? OLD_SAVES[id].write(saved) : null;
     write();

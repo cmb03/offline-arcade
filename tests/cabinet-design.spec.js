@@ -1,6 +1,7 @@
 import { test, expect } from './support/arcade.js';
 import { fileURLToPath } from 'node:url';
 import { discoverGames } from '../build/build.mjs';
+import { numberMerge, pegSolitaire, snake } from './drivers/a4-native.js';
 
 // One play-state entry per discovered game. The guard below fails on an addition
 // without a real surface check. An exception needs a reason, not a skipped test.
@@ -17,11 +18,20 @@ const cabinet = {
   mancala: { surface: '.board-shell', rim: true, guidance: '.reason-box' },
   minesweeper: { surface: '.board-rim', rim: true, guidance: '.hint' },
   nonograms: { surface: '.ng-viewport', rim: 'scroll', guidance: '.hint' },
+  'number-merge': { surface: '.nm-board-shell', rim: true, guidance: '.nm-stat-label' },
+  'peg-solitaire': { surface: '.ps-board-shell', rim: true, guidance: '.ps-stat-label' },
+  snake: { surface: '.sn-board-shell', rim: true, guidance: '.sn-stat-label' },
   sudoku: { surface: '.mat', rim: true },
   'tic-tac-toe': { surface: '.tray', rim: true },
 };
 
 const ids = Object.keys(cabinet).sort();
+
+const a4Controls = {
+  'number-merge': { driver: numberMerge, ordinary: '[data-dir], [data-undo], [data-restart]' },
+  'peg-solitaire': { driver: pegSolitaire, ordinary: '[data-undo], [data-restart]' },
+  snake: { driver: snake, ordinary: '[data-dir], [data-restart]', primary: '[data-toggle]' },
+};
 
 test('every bundled game has an explicit design contract entry and home tile', async ({ page, arcade }) => {
   const src = fileURLToPath(new URL('../src/', import.meta.url));
@@ -42,6 +52,23 @@ const contrast = (el, swatch) => {
   const bg = lum(getComputedStyle(painted).backgroundColor);
   return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
 };
+
+async function cabinetControl(button, primary = false) {
+  await expect(button).toBeEnabled();
+  await button.scrollIntoViewIfNeeded();
+  const paint = await button.evaluate((el) => {
+    const css = getComputedStyle(el);
+    const { x, y, width, height } = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    return { bg: css.backgroundColor, fg: css.color, width, height, hit: el.contains(hit) };
+  });
+  expect.soft(paint.bg, `${primary ? 'gold' : 'cream'} game-owned control`).toBe(primary ? 'rgb(255, 210, 63)' : 'rgb(255, 248, 239)');
+  expect.soft(paint.fg, 'cabinet ink').toBe('rgb(42, 26, 16)');
+  expect(paint.width).toBeGreaterThanOrEqual(44);
+  expect(paint.height).toBeGreaterThanOrEqual(44);
+  expect(paint.hit, 'center is reachable without clipping or another hit target').toBe(true);
+  expect(await button.evaluate(contrast)).toBeGreaterThanOrEqual(4.5);
+}
 
 for (const [id, cfg] of Object.entries(cabinet)) {
   test(`${id}: real play uses readable, reachable cabinet design`, async ({ page, arcade, press, hasTouch }) => {
@@ -126,9 +153,65 @@ for (const [id, cfg] of Object.entries(cabinet)) {
         await page.keyboard.press('Tab');
         await menu.focus();
         expect(await menu.evaluate((el) => [el.matches(':focus-visible'), getComputedStyle(el).outlineWidth])).toEqual([true, '3px']);
+        const controls = a4Controls[id];
+        if (controls) {
+          const primary = controls.primary && game.locator(controls.primary);
+          if (primary) await cabinetControl(primary, true);
+          await controls.driver.solo(page, press);
+          if (primary) {
+            await expect(primary).toHaveText('Pause');
+            await cabinetControl(primary, true);
+          }
+          const ordinary = game.locator(controls.ordinary);
+          for (const button of await ordinary.all()) await cabinetControl(button);
+          await page.keyboard.press('Tab');
+          await ordinary.first().focus();
+          expect(await ordinary.first().evaluate((el) => {
+            const css = getComputedStyle(el);
+            return [el.matches(':focus-visible'), css.outlineStyle, css.outlineColor, css.outlineWidth];
+          })).toEqual([true, 'solid', 'rgb(255, 210, 63)', '3px']);
+        }
         await press(menu);
       }
       await press('.app-menu [data-act="home"]');
     }
   });
 }
+
+test('Number Merge: playable tile faces meet cabinet text contrast', async ({ page, arcade, press, hasTouch }) => {
+  if (hasTouch) await page.setViewportSize({ width: 360, height: 640 });
+  const board = [128, 128, 0, 0, 2, 4, 8, 16, 32, 64, 512, 1024, 2048, 4096, 128, 4];
+  await page.evaluate((board) => localStorage.setItem('tth-set', JSON.stringify({
+    'save:number-merge:1': { opts: { humans: 1 }, clock: 0, payload: { board, score: 0, seed: 41, prngState: 41, continued: true, won2048: true } },
+  })), board);
+  await page.reload();
+  await press('#home [data-continue="number-merge"]');
+  const game = page.locator(numberMerge.root);
+  const before = await numberMerge.position(page);
+  await press(game.getByRole('button', { name: 'Slide Left' }));
+  await expect.poll(() => numberMerge.position(page)).not.toEqual(before);
+  for (const value of [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]) {
+    const face = game.getByText(String(value), { exact: true }).and(game.locator('.nm-cell')).first();
+    await expect(face).toBeVisible();
+    await face.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+    expect.soft(await face.evaluate(contrast), `tile ${value} contrast ≥ 4.5:1`).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('Number Merge: milestone actions use gold and cream', async ({ page, arcade, press, hasTouch }) => {
+  if (hasTouch) await page.setViewportSize({ width: 360, height: 640 });
+  await page.evaluate(() => localStorage.setItem('tth-set', JSON.stringify({
+    'save:number-merge:1': { opts: { humans: 1 }, clock: 0, payload: { board: [1024, 1024, ...Array(14).fill(0)], score: 0, seed: 41, prngState: 41 } },
+  })));
+  await page.reload();
+  await press('#home [data-continue="number-merge"]');
+  const game = page.locator(numberMerge.root);
+  await press(game.getByRole('button', { name: 'Slide Left' }));
+  await cabinetControl(game.getByRole('button', { name: 'Continue Playing' }), true);
+  const finish = game.getByRole('button', { name: 'Finish & Record' });
+  await cabinetControl(finish);
+  await press(finish);
+  await expect(page.locator(numberMerge.result.title)).toHaveText('2048 Victory!');
+  await press(numberMerge.result.look);
+  await expect(page.locator(numberMerge.undo)).toBeDisabled();
+});

@@ -62,6 +62,7 @@ export function createSession(parent, kit, settings, show) {
     paused?.remove();
     menu = rules = result = asked = paused = null;
     host.release('pause');
+    host.release('result');
   };
 
   /**
@@ -99,6 +100,7 @@ export function createSession(parent, kit, settings, show) {
       if (over && !result && host.saved(game.meta.id)) over = false;
       bar?.undo(host.canUndo());
     },
+    holdChanged: () => bar?.undo(host.canUndo()),
     rules: () => openRules(),
     pause: () => pause(),
     // A round's card always waits for an answer, so it has no button to put it away.
@@ -115,8 +117,10 @@ export function createSession(parent, kit, settings, show) {
         if (name === 'start') return act('start', opts.humans);
         result.remove();
         result = null;
+        host.release('result');
       });
       parent.append(result);
+      host.hold('result');
     },
     gone: leave,
   }, settings);
